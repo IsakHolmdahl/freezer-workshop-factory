@@ -31,11 +31,14 @@ one trace session.
 ## Default harness
 
 `asf.yaml` `scion.default_harness_config` selects the default for new agents
-(`asf-opencode`). Override it in `asf.local.yaml` to use another
-installed variant, such as `asf-opencode-python`. Setup refreshes
-the host settings default. Publishing installs the harnesses first, then updates the
-running Hub's default through its settings API; this covers both CLI and web UI
-starts. Explicit project, template or `--harness-config` selections retain their
+(`asf-opencode`). Override it in `asf.local.yaml` to use a tool
+variant, such as `asf-opencode-python`. Setup refreshes
+the host settings default. Publishing installs only that harness on the Hub, then
+updates the running Hub's default through its settings API; this covers both CLI
+and web UI starts. To install other variants as well, run
+`scripts/sync-factory.py --skip-build --skip-binary --variants ';pnpm;python;pnpm,python'`.
+Publishing never removes a harness already on the Hub; delete those with
+`scion harness-config delete <name>` (or the web UI). Explicit project, template or `--harness-config` selections retain their
 upstream precedence. Existing agents retain the harness they were created with.
 
 To apply the default and publish harnesses on an existing installation:

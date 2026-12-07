@@ -21,7 +21,8 @@ templates/<role>/
 - Setup defaults new installations to `default_harness_config: asf-opencode`
   in `~/.scion/settings.yaml`, so roles launched without a flag use the ASF harness.
   Existing settings keep the operator's choice. Select a tool variant explicitly
-  with `--harness-config asf-opencode-pnpm` or another installed ASF variant.
+  with `--harness-config asf-opencode-pnpm` once that variant is installed
+  (publishing installs only the default; see [opencode-harness.md](opencode-harness.md#default-harness)).
   Project and Hub defaults can override the broker default; see
   [Scion's harness resolution order](https://googlecloudplatform.github.io/scion/local/templates/#which-harness-config-is-used).
 - For an existing installation, set `default_harness_config: asf-opencode`

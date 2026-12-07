@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCION = "scion"  # submodule
 TOOL_LAYERS = "harness-configs/asf-opencode/tools"
-# Same variants as scripts/sync-factory.py DEFAULT_VARIANTS (tool layers in this order).
+# Same variants as scripts/sync-factory.py ALL_VARIANTS (tool layers in this order).
 VARIANTS = ("pnpm", "python", "pnpm,python")
 
 

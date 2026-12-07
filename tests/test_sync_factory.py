@@ -72,6 +72,23 @@ class SyncFactoryTests(unittest.TestCase):
         self.assertIn("--default-harness-config asf-opencode", out)
         self.assertLess(out.index("--tools pnpm,python"), out.index("sync-hub-settings.py"))
 
+    def test_default_variant_follows_default_harness(self):
+        self.assertEqual(sync_factory.default_variant("asf-opencode"), "")
+        self.assertEqual(sync_factory.default_variant("asf-opencode-python"), "python")
+        self.assertEqual(sync_factory.default_variant("asf-opencode-pnpm-python"), "pnpm,python")
+        with self.assertRaises(SystemExit):
+            sync_factory.default_variant("claude")
+
+    def test_publishes_only_default_harness_without_variants_flag(self):
+        with patch.object(sync_factory, "default_variant", return_value="python"), \
+                patch.object(sync_factory, "run") as run, \
+                patch.object(sync_factory, "get_adapter"):
+            sync_factory.main(["--skip-build", "--skip-binary", "--skip-skills",
+                               "--skip-templates", "--dolt-url", ""])
+        tools = [c.args[0][c.args[0].index("--tools") + 1] for c in run.call_args_list
+                 if "--tools" in c.args[0]]
+        self.assertEqual(tools, ["python"])
+
     def test_build_and_harness_install_can_be_split(self):
         def dry(*flags):
             return subprocess.run([sys.executable, str(HERE / "sync-factory.py"), "--variants", "pnpm",

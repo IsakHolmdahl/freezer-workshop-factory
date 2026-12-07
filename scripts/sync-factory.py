@@ -2,8 +2,9 @@
 """One-command onboarding and sync for the AI Software Factory stack.
 
 1. Builds the Scion base image, builds the scion binary (`make all`) and installs it to
-   $INSTALL_PATH (default ~/.local/bin/scion), then builds and installs `asf-opencode` and its tool
-   variants (`pnpm`, `python`) with that binary.
+   $INSTALL_PATH (default ~/.local/bin/scion), then builds and installs the default harness
+   (`scion.default_harness_config`, e.g. `asf-opencode` or `asf-opencode-pnpm-python`) with
+   that binary. Other tool variants are built only when named with `--variants`.
 2. Computes a content-addressed semver (`1.0.<hash>`) over `skills/` so changed skills
    are always published as a new version in the Hub while unchanged skills are skipped.
 3. Imports and syncs the standard role templates to the Hub.
@@ -31,7 +32,8 @@ DEFAULT_INSTALL_PATH = Path.home() / ".local" / "bin" / "scion"
 PUBLISH_SCRIPT = SCION_DIR / "scripts" / "publish-skills-to-hub.sh"
 SKILLS_DIR = SCION_DIR / "skills"
 TEMPLATES_DIR = SCION_DIR / "templates"
-DEFAULT_VARIANTS = ("", "pnpm", "python", "pnpm,python")
+ALL_VARIANTS = ("", "pnpm", "python", "pnpm,python")
+HARNESS_PREFIX = "asf-opencode"
 DEFAULT_DOLT_URL = "mysql://beads@127.0.0.1:3307"
 
 
@@ -49,6 +51,16 @@ def skills_semver(skills_dir=SKILLS_DIR):
             digest.update(path.read_bytes() + b"\0")
     patch = int(digest.hexdigest()[:6], 16)
     return f"1.0.{patch}"
+
+
+def default_variant(harness=None):
+    """Tool set of the default harness: `asf-opencode-pnpm-python` -> `pnpm,python`."""
+    harness = harness or fe.get("scion.default_harness_config", HARNESS_PREFIX)
+    if harness == HARNESS_PREFIX:
+        return ""
+    if not harness.startswith(HARNESS_PREFIX + "-"):
+        raise SystemExit(f"scion.default_harness_config {harness!r} is not an {HARNESS_PREFIX} variant")
+    return harness[len(HARNESS_PREFIX) + 1:].replace("-", ",")
 
 
 def selected_templates(templates_dir=TEMPLATES_DIR):
@@ -74,8 +86,9 @@ def scion_cli(adapter, args, dry_run=False):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--variants", default=";".join(DEFAULT_VARIANTS),
-                        help="semicolon-separated tool sets to build/install")
+    parser.add_argument("--variants", default=None,
+                        help="semicolon-separated tool sets to build/install "
+                             f"(default: the default harness only; all: {';'.join(ALL_VARIANTS)!r})")
     parser.add_argument("--skills-version", help="explicit semver for skills (default: content hash)")
     parser.add_argument("--dolt-url", default=DEFAULT_DOLT_URL,
                         help="DOLT_URL to register in Hub env (empty to skip)")
@@ -92,7 +105,8 @@ def main(argv=None):
                         help="registry prefix to tag built images with (default: scion.image_registry from asf.yaml)")
     parser.add_argument("--dry-run", action="store_true", help="print commands without executing")
     args = parser.parse_args(argv)
-    variants = [v.strip() for v in args.variants.split(";")]
+    variants = ([v.strip() for v in args.variants.split(";")]
+                if args.variants is not None else [default_variant()])
     templates = selected_templates(TEMPLATES_DIR) if not args.skip_templates else []
     skills = sorted(SKILLS_DIR.glob("*/SKILL.md")) if not args.skip_skills else []
     harness_count = len(variants) if not args.skip_harness_install else 0
