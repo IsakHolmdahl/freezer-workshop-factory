@@ -245,6 +245,91 @@
           "refId": "A"
         }
       ]
+    },
+    {
+      "id": 10,
+      "type": "bargauge",
+      "title": "Compactions per agent",
+      "description": "Context compactions OpenCode finished in the selected time range (asf-compactions.js). Agents without compactions are hidden.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sort_desc(sum by (scion_agent_slug) (max_over_time(asf_opencode_compactions_total[$__range])) > 0)",
+          "legendFormat": "{{scion_agent_slug}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "color",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Compactions per agent and trigger",
+      "description": "Cumulative compactions per OpenCode process; trigger is auto (context full) or manual (/compact).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (scion_agent_slug, trigger) (asf_opencode_compactions_total) > 0",
+          "legendFormat": "{{scion_agent_slug}}: {{trigger}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      }
     }
   ],
   "templating": {

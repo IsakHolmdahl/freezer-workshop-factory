@@ -57,7 +57,7 @@ The chosen harness must be installed and its image available to the broker.
 | 5 | `provision.py` merges into `~/.config/opencode/opencode.json`: the `gateway` provider (URL, `{env:AGENT_GATEWAY_API_KEY}`, MLflow trace headers, models with a context window), `model`, `small_model`, disabled providers, allow-all permissions, MCP servers; writes `AGENTS.md` (template instructions + Scion preamble) and the template system prompt as the primary agent's prompt; env outputs (`AGENT_GATEWAY_*`) | container | `harness-configs/asf-opencode/provision.py` |
 | 6 | `asf-entrypoint`: Beads database/env, `TRACE_ID`, build caches, start-context block in `AGENTS.md` ("nobody reads your terminal", tool notes, `bd memories`) | container | `harness-configs/asf-opencode/asf-entrypoint.py`, `/etc/scion-tools/*.md` |
 | 7 | `opencode --prompt "<task>"` through `opencode-launch.sh` (hides `GITHUB_TOKEN` from OpenCode, keeps git working with it) | container | `config.yaml` `command` |
-| 8 | `scion-bridge.js` reports lifecycle, tool and model usage to Scion (`sciontool hook --dialect=opencode`); `asf-reminders.js` cancels the agent's pending `scion schedule` reminders when it wakes up or reports `task_completed` | container | `home/.config/opencode/plugins/`, `dialect.yaml` |
+| 8 | `scion-bridge.js` reports lifecycle, tool and model usage to Scion (`sciontool hook --dialect=opencode`); `asf-reminders.js` cancels the agent's pending `scion schedule` reminders when it wakes up or reports `task_completed`; `asf-compactions.js` sends the compaction count over OTLP (see `TELEMETRY.md`) | container | `home/.config/opencode/plugins/`, `dialect.yaml` |
 
 Restarting an existing agent repeats steps 3-8; step 2 only happens on creation.
 

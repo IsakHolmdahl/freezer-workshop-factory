@@ -57,7 +57,25 @@ Panels query the metrics emitted by `sciontool`:
 `scion_usage_tokens_total{token_type, scion_agent_slug, model}`,
 `gen_ai_api_calls_total{scion_agent_slug, model, status}`, and
 `agent_tool_calls_total{scion_agent_slug, tool_name, status}`
-(enabled for `asf-opencode` by `SCION_USAGE_SOURCE=hooks`).
+(enabled for `asf-opencode` by `SCION_USAGE_SOURCE=hooks`), and
+`asf_opencode_compactions_total{scion_agent_slug, trigger}` (below).
+
+## Compactions
+
+OpenCode compacts a session's context when it fills up (`trigger="auto"`) or on
+`/compact` (`trigger="manual"`). Scion's hook events have no compaction event, so the
+ASF plugin `harness-configs/asf-opencode/home/.config/opencode/plugins/asf-compactions.js`
+counts OpenCode's `session.compacted` bus events and sends the cumulative count
+itself as OTLP/HTTP to `127.0.0.1:${SCION_OTEL_HTTP_PORT:-4318}` (override with
+`ASF_COMPACTION_METRICS_URL`), with the agent's `scion.agent.slug` on the resource,
+every 60 s and right after each compaction. Every agent reports 0 from its start.
+`trigger="unknown"` means the plugin saw the compaction finish but not its request.
+
+The count restarts with the OpenCode process, so totals use
+`max_over_time(...[$__range])` like the other counters. Panels: **Compactions per
+agent** (Scion Agent Telemetry) and **Compactions per run / by role / per agent in
+run** (ASF Run Comparison). The plugin is in the harness `home/`, which is copied
+when an agent is created: agents created before it was added do not report.
 
 ## Runs: compare coordinator tasks
 
