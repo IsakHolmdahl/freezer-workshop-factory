@@ -4,9 +4,10 @@ import hashlib
 import os
 from pathlib import Path
 import subprocess
-import sys
 
 import pytest
+
+from fake_programs import PYTHON_SHEBANG
 
 from scion_install import install_scion, is_shim, upstream_binary
 
@@ -19,7 +20,7 @@ def isolated_shell_config(tmp_path, monkeypatch):
 
 
 def executable(path, body):
-    path.write_text(f"#!{sys.executable}\n{body}\n")
+    path.write_text(f"{PYTHON_SHEBANG}{body}\n")
     path.chmod(0o755)
     return path
 
@@ -36,7 +37,7 @@ def test_install_and_rebuild_forward_arguments_cwd_and_exit_status(tmp_path):
     result = subprocess.run([target, *args], cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 23
     assert json.loads(result.stdout) == [args, str(tmp_path)]
-    source.write_text(f"#!{sys.executable}\nprint('rebuilt')\n")
+    source.write_text(f"{PYTHON_SHEBANG}print('rebuilt')\n")
     install_scion(source, target)
     assert subprocess.check_output([target, "version"], text=True).strip() == "rebuilt"
 

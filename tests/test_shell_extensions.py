@@ -2,9 +2,10 @@
 import json
 import os
 import subprocess
-import sys
 
 import pytest
+
+from fake_programs import PYTHON_SHEBANG
 
 from scion_install import install_scion
 
@@ -64,7 +65,7 @@ def installed(tmp_path, monkeypatch):
                                 "switch":False, "agents":{}, "calls":[]}))
     monkeypatch.setenv("FAKE_HUB", str(state))
     source = tmp_path / "upstream"
-    source.write_text(f"#!{sys.executable}\n" + FAKE)
+    source.write_text(f"{PYTHON_SHEBANG}" + FAKE)
     target = tmp_path / "bin/scion"
     install_scion(source, target)
     return target, state, home

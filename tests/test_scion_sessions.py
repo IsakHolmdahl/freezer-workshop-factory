@@ -3,9 +3,10 @@ import json
 import os
 import shlex
 import subprocess
-import sys
 
 import pytest
+
+from fake_programs import PYTHON_SHEBANG
 
 from scion_install import install_scion
 
@@ -18,12 +19,12 @@ def viewer(tmp_path, monkeypatch):
     upstream = tmp_path / "upstream"
     agents = [{"slug":f"agent-{i}", "name":f"Agent {i}", "project":"demo",
                "projectId":"project-id", "phase":"running"} for i in range(9)]
-    upstream.write_text(f"#!{sys.executable}\nimport json, sys\n"
+    upstream.write_text(f"{PYTHON_SHEBANG}import json, sys\n"
                         f"assert sys.argv[1:4] == ['list', '--phase', 'running']\nprint({json.dumps(json.dumps(agents))})\n")
     target = tmp_path / "bin/scion"
     install_scion(upstream, target)
     tmux = target.with_name("tmux")
-    tmux.write_text(f"#!{sys.executable}\nimport json, sys\n"
+    tmux.write_text(f"{PYTHON_SHEBANG}import json, sys\n"
                     f"with open({str(records)!r}, 'a') as f: f.write(json.dumps(sys.argv[1:]) + '\\n')\n"
                     "if sys.argv[1] == 'has-session': sys.exit(1)\n"
                     "if sys.argv[1] in ('new-session','new-window'): print('@1')\n")
