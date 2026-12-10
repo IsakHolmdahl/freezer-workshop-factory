@@ -12,7 +12,7 @@ projects can be reached.
 project A                                                  project B
 coordinator ── scion message --project B @coordinator ──▶ coordinator ──▶ workers in B
      ▲                                                         │
-     └──── "DONE <A's bead-id>" --project A @coordinator ◀─────┘
+     └──── "DONE <A's issue-ref>" --project A @coordinator ◀───┘
 ```
 
 - **Messages, not agents.** Scion forbids an agent from creating agents in another
@@ -23,7 +23,7 @@ coordinator ── scion message --project B @coordinator ──▶ coordinator 
 - **Addressing:** `scion message --non-interactive --project <project-slug> @<agent> ...`
   (never `@<project-slug>/<agent>`, which Scion parses as a same-project agent name
   and fails with `404 Agent route not found`). The brief is self-contained (the other
-  project cannot read your Beads) and names the completion command.
+  project cannot read your Kata issues) and names the completion command.
 - **Agents learn the allowed peers** from the project variable `ASF_PEER_PROJECTS`
   (`slug=agent,...`), set only on selected projects; agents cannot list projects
   themselves. It is a hint: Scion's checks still decide every send.

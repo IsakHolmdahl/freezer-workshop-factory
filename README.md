@@ -8,7 +8,7 @@ A team of AI agents that build software together, on one machine:
   (`harness-configs/asf-opencode`, built on Scion's own OpenCode harness).
 - The MLflow AI Gateway is the model router: agents ask for `small`, `medium` or
   `large`; MLflow forwards to the provider you configure and records traces.
-- Beads (`bd`) on Dolt is the agents' shared task tracker.
+- Kata (`kata`) is the agents' shared task tracker (web UI at http://127.0.0.1:7777).
 
 Project overview and developer documentation: [docs/project.md](docs/project.md).
 
@@ -39,7 +39,7 @@ steps are skipped:
 1. Prerequisites and configuration: `.env`, `.env.secrets`, your identity, and the
    **model provider** MLflow routes to, with its API key (the only credential setup
    needs; see [model provider](docs/setup-steps.md#model-provider)).
-2. Services: MLflow, Dolt and telemetry in Docker Compose, then one small test
+2. Services: MLflow, Kata and telemetry in Docker Compose, then one small test
    call to each of the `small`/`medium`/`large` endpoints.
 3. Scion: builds the CLI, Hub and web UI from the `scion/` submodule and installs
    the `scion` command.
@@ -91,7 +91,7 @@ scion server status|stop|start
 |---|---|
 | `asf.yaml` | Committed defaults: model provider and endpoint models, ports, default harness |
 | `asf.local.yaml` | Your overrides, same structure (gitignored) |
-| `.env.secrets` | `MODEL_PROVIDER_API_KEY`, Dolt passwords, your identity (gitignored) |
+| `.env.secrets` | `MODEL_PROVIDER_API_KEY`, the Kata token, your identity (gitignored) |
 | `.env` | Generated from `asf.yaml` for Docker Compose |
 
 Example `asf.local.yaml`:

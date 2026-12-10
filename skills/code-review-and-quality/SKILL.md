@@ -15,4 +15,4 @@ before handoff:
    from behavior changes.
 2. Verify all five axes (Correctness, Readability, Architecture, Security, Performance)
    and ensure every new behavior or bug fix has a regression test.
-3. Run the repo's build, lint, and test gates before closing your bead.
+3. Run the repo's build, lint, and test gates before closing your Kata issue.

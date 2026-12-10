@@ -2,8 +2,8 @@
 """Remove everything ./setup.py created, so you can start fresh.
 
 Lists each part it found and lets you tick what to delete. Containers and
-volumes come from the core Compose project. Data volumes (Beads
-issues in Dolt, MLflow traces, Grafana data) are never removed
+volumes come from the core Compose project. Data volumes (Kata
+issues, MLflow traces, Grafana data) are never removed
 unless you ask for them with --volumes or tick them in the menu.
 
     ./cleanup.py                  # menu: tick the parts to remove
@@ -38,7 +38,7 @@ NETWORK = "ai-software-factory-network"
 SCION_HOME = fe.scion_home()
 INSTALL_PATH = Path(os.environ.get("INSTALL_PATH") or fe.install_path())
 # Images built by this repo (repository name without registry prefix).
-BUILT_IMAGE_PREFIXES = ("asf-opencode", "scion-local-", "ai-software-factory-dolt")
+BUILT_IMAGE_PREFIXES = ("asf-opencode", "scion-local-", "ai-software-factory-dolt")  # dolt: images of earlier versions
 BUILT_IMAGE_NAMES = ("scion",)
 
 
@@ -85,7 +85,7 @@ def agent_containers():
 
 
 def core_project() -> ComposeStack:
-    """The core Compose project (MLflow, Dolt, telemetry)."""
+    """The core Compose project (MLflow, Kata, telemetry)."""
     return ComposeStack([COMPOSE_FILE])
 
 
@@ -143,12 +143,12 @@ def plan(cfg=None, *, has_docker=None) -> list[Part]:
         services = stack.ps(all=True)
         if services:
             names = [row.get("Name") or row.get("Service", "") for row in services]
-            parts.append(Part("stack", "Remove the Docker Compose containers (MLflow, Dolt, telemetry)",
+            parts.append(Part("stack", "Remove the Docker Compose containers (MLflow, Kata, telemetry)",
                               names, "", lambda: check(stack.down())))
         volumes = core_volumes(stack)
         if volumes:
             parts.append(Part("volumes", "Delete the data volumes", [r.name for r in volumes],
-                              "deletes the Beads database (Dolt), MLflow runs/traces "
+                              "deletes the Kata issue database, MLflow runs/traces "
                               "and Grafana data; this cannot be undone",
                               lambda: remove_resources(volumes), destructive=True))
         if check_network():
@@ -156,7 +156,7 @@ def plan(cfg=None, *, has_docker=None) -> list[Part]:
                               lambda: check(run(["docker", "network", "rm", NETWORK]))))
         images = built_images()
         if images:
-            parts.append(Part("images", "Remove images built by setup (Scion, agents, Dolt)", images,
+            parts.append(Part("images", "Remove images built by setup (Scion, agents)", images,
                               "rebuilding takes a while on the next ./setup.py",
                               lambda: check(run(["docker", "rmi", "-f", *images], timeout=600))))
     if SCION_HOME.exists():
@@ -175,7 +175,7 @@ def plan(cfg=None, *, has_docker=None) -> list[Part]:
     config = existing([ROOT / ".env", ROOT / ".env.secrets"])
     if config:
         parts.append(Part("config", "Remove .env and .env.secrets", [str(p) for p in config],
-                          "deletes your tokens and Dolt passwords", lambda: [remove(p) for p in config]))
+                          "deletes your tokens and the Kata token", lambda: [remove(p) for p in config]))
     venv = existing([ROOT / ".venv"])
     if venv:
         parts.append(Part("venv", "Remove the Python environment (.venv)", [str(venv[0])], "",
@@ -259,7 +259,7 @@ def main(argv=None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="only show what would be removed")
     parser.add_argument("--yes", action="store_true", help="remove the parts without a menu (keeps data volumes)")
     parser.add_argument("--volumes", action="store_true",
-                        help="with --yes: also delete the data volumes (Beads, MLflow, Grafana)")
+                        help="with --yes: also delete the data volumes (Kata, MLflow, Grafana)")
     parser.add_argument("--skip", default="", help="comma-separated parts to keep, e.g. config,images")
     args = parser.parse_args(argv)
     skip = {s.strip() for s in args.skip.split(",") if s.strip()}

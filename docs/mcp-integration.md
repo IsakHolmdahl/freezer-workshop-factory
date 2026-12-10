@@ -52,7 +52,7 @@ MCP endpoint does not start its service or establish readiness dependencies.
 
 These are candidate integrations, not claims that ASF includes servers for them.
 Browser verification and internal documentation access are useful initial targets.
-For capabilities already well served by installed CLIs (`git`, `gh`, `bd`), assess
+For capabilities already well served by installed CLIs (`git`, `gh`, `kata`), assess
 whether MCP offers a concrete benefit before adding another integration.
 
 Scion's main benefit is declaring a connection once for a role and translating it

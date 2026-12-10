@@ -87,7 +87,7 @@ class ComposeStack:
             return ""
 
     def volume(self, name: str) -> str | None:
-        """Full name of this project's volume (e.g. asf_dolt-data), or None if it does not exist."""
+        """Full name of this project's volume (e.g. asf_kata-data), or None if it does not exist."""
         project = self.project()
         if not project:
             return None
@@ -112,7 +112,7 @@ SCION_SERVICE = "scion"   # the Hub/web UI service; started by the adapter, not 
 
 
 def core_stack(cfg, **kwargs) -> ComposeStack:
-    """Core infrastructure stack (MLflow, Dolt, telemetry); Scion runs on the host."""
+    """Core infrastructure stack (MLflow, Kata, telemetry); Scion runs on the host."""
     return ComposeStack([COMPOSE_FILE], **kwargs)
 
 
@@ -169,7 +169,7 @@ def start_core(cfg, *, build: bool = True, **kwargs) -> None:
     result = stack.up(services, build=build, wait=True)
     if not result.ok:
         detail = result.stderr.strip() or result.stdout.strip()
-        message = "the core services (MLflow, Dolt, telemetry) did not start"
+        message = "the core services (MLflow, Kata, telemetry) did not start"
         if detail:
             message += "\n" + detail
         raise DeployError(message, fix=[

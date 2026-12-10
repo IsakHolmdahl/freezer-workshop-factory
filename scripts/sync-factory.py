@@ -8,7 +8,7 @@
 2. Computes a content-addressed semver (`1.0.<hash>`) over `skills/` so changed skills
    are always published as a new version in the Hub while unchanged skills are skipped.
 3. Imports and syncs the standard role templates to the Hub.
-4. Ensures `DOLT_URL` is set in Hub environment variables.
+4. Ensures `KATA_SERVER` is set in Hub environment variables.
 """
 import argparse
 import hashlib
@@ -34,7 +34,7 @@ SKILLS_DIR = SCION_DIR / "skills"
 TEMPLATES_DIR = SCION_DIR / "templates"
 ALL_VARIANTS = ("", "pnpm", "python", "pnpm,python")
 HARNESS_PREFIX = "asf-opencode"
-DEFAULT_DOLT_URL = "mysql://beads@127.0.0.1:3307"
+DEFAULT_KATA_SERVER = fe.kata_url()
 
 
 def skills_semver(skills_dir=SKILLS_DIR):
@@ -90,8 +90,8 @@ def main(argv=None):
                         help="semicolon-separated tool sets to build/install "
                              f"(default: the default harness only; all: {';'.join(ALL_VARIANTS)!r})")
     parser.add_argument("--skills-version", help="explicit semver for skills (default: content hash)")
-    parser.add_argument("--dolt-url", default=DEFAULT_DOLT_URL,
-                        help="DOLT_URL to register in Hub env (empty to skip)")
+    parser.add_argument("--kata-server", default=DEFAULT_KATA_SERVER,
+                        help="KATA_SERVER to register in Hub env (empty to skip)")
     parser.add_argument("--skip-build", action="store_true", help="skip image builds (harness-configs are still installed)")
     parser.add_argument("--skip-harness-install", action="store_true",
                         help="build images only; do not install harness-configs (needs a running Hub)")
@@ -185,7 +185,7 @@ def main(argv=None):
                     os.environ[key] = value
         completed += len(skills)
 
-    if not args.skip_templates or args.dolt_url:
+    if not args.skip_templates or args.kata_server:
         adapter = get_adapter(dry_run=args.dry_run)
     if not args.skip_templates:
         for tpl in templates:
@@ -197,9 +197,9 @@ def main(argv=None):
             completed += 1
             progress(f"Template complete: {tpl.name}")
 
-    if args.dolt_url:
-        scion_cli(adapter, ["--global", "hub", "env", "set", "--scope", "hub", "--as-needed",
-                            "DOLT_URL", args.dolt_url], args.dry_run)
+    if args.kata_server:
+        scion_cli(adapter, ["--global", "hub", "env", "set", "--scope", "hub", "--always",
+                            "KATA_SERVER", args.kata_server], args.dry_run)
     return 0
 
 

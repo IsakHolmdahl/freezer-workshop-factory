@@ -3,7 +3,7 @@ import importlib.util
 from pathlib import Path
 import unittest
 
-HERE = Path(__file__).resolve().parents[1] / "skills" / "beads-orchestration" / "scripts"
+HERE = Path(__file__).resolve().parents[1] / "skills" / "kata-orchestration" / "scripts"
 spec = importlib.util.spec_from_file_location("friction", HERE / "check-epic-friction.py")
 friction = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(friction)
@@ -75,6 +75,19 @@ class CheckEpicFrictionTests(unittest.TestCase):
         )
         self.assertTrue(should2)
         self.assertIn("friction=2 [sf-6,sf-7]", summary2)
+
+    def test_kata_json_shape_and_blocker_memory_excluded(self):
+        issues = [
+            {"short_id": "mem1", "title": "blocker:java", "labels": ["blocker-memory", "friction"],
+             "body": "FRICTION: ignored because blocker-memory"},
+            {"short_id": "abc4", "title": "Implement API", "labels": [],
+             "comments": [{"body": "FRICTION: missing proxy env"}],
+             "close_message": "DONE: branch@sha"},
+        ]
+        should, summary = friction.evaluate(issues, {})
+        self.assertTrue(should)
+        self.assertIn("friction=1 [abc4]", summary)
+        self.assertNotIn("mem1", summary)
 
 
 if __name__ == "__main__":

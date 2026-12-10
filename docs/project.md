@@ -14,31 +14,33 @@ reviewer, tester, ...) and drives the work to completion. It is built on:
 | [Scion](https://github.com/GoogleCloudPlatform/scion) | Runs agents in containers: Hub (state, API, web UI), Runtime Broker (starts containers), CLI `scion` | `scion/` (git submodule, upstream source, do not edit) |
 | [OpenCode](https://opencode.ai) | The coding agent inside each container | `harness-configs/asf-opencode/` (our Scion harness, built on upstream `scion/harnesses/opencode`) |
 | MLflow AI Gateway | The model router: serves one provider's models as endpoints `small`, `medium`, `large`; records traces | `mlflow/`, compose service `mlflow` |
-| Beads (`bd`) + Dolt | Shared task tracker for agents: issues, dependencies, memories | `dolt/`, compose service `dolt` |
+| Kata (`kata`) | Shared task tracker for agents: issues, briefs, dependencies, blocker memories; web UI on `127.0.0.1:7777` | compose service `kata` (image `ghcr.io/kenn-io/kata`) |
 | Templates | Agent roles: instructions, system prompt, skills, model size | `templates/<role>/` |
 | Skills | Reusable procedures agents load on demand | `skills/<name>/SKILL.md` |
 
 Everything runs on one machine (Linux, macOS, or Windows inside WSL2; see
 [setup-steps.md](setup-steps.md#platforms)). The Hub runs locally with its own
 hosted Runtime Broker (`scion server start`). Agent containers use host networking,
-so they reach MLflow at `localhost:5001`, Dolt at `127.0.0.1:3307` and the Hub at
+so they reach MLflow at `localhost:5001`, Kata at `http://127.0.0.1:7777` and the Hub at
 `localhost:8080`.
 
 ## How a request flows
 
 1. A human starts a coordinator (`scion start <name> --type coordinator "<task>"`) or
    talks to it in the web UI.
-2. The coordinator creates an epic and task beads in Beads (`bd create`), then starts
-   workers named `<bead-id>-<topic>-<role>` (`scion start ... --type developer`).
-3. Each worker reads its bead (`BEADS_ISSUE_ID` is set from its name), does the work,
-   comments the result on the bead, messages its dispatcher (`scion message`) and
-   signals `sciontool status task_completed`.
+2. The coordinator creates an epic and task issues in Kata (`kata create`) with the
+   worker briefs in their bodies, then starts workers named `<issue-ref>-<topic>-<role>`
+   (`scion start ... --type developer "Execute Kata issue <ref>"`).
+3. Each worker reads and claims its Kata issue, does the work, records the result and
+   evidence in Kata, messages its dispatcher (`scion message`) and signals
+   `sciontool status task_completed`.
 4. The coordinator waits through Scion notifications (never by polling), verifies,
    and reports to the human. At the end of an epic it may start a `backlog-curator`
-   when there was friction (`skills/beads-orchestration/scripts/check-epic-friction.py`).
+   when there was friction (`skills/kata-orchestration/scripts/check-epic-friction.py`).
 
-Lessons that should outlive an agent go into Beads memories (`bd remember`); every
-agent gets the project's memories in its instructions at start.
+Reusable tooling fixes go into Kata issues labelled `blocker-memory`; agents query
+them (`kata list --label blocker-memory --status open`). Each Scion project is a Kata
+project: the agent entrypoint registers the workspace's git remote as its alias.
 
 ## Repository layout
 
@@ -48,12 +50,11 @@ agent gets the project's memories in its instructions at start.
 | `setup.py`, `scripts/setup.py` | Guided installer (do this first). Its steps are standalone modules in `scripts/steps/`, see [setup-steps.md](setup-steps.md). Steps run in order, one at a time (see setup-steps.md); `./setup.py --doctor` checks everything (`--fix` applies safe repairs) |
 | `cleanup.py`, `scripts/cleanup.py` | Remove what setup created; data volumes only with `--volumes` or a ticked menu entry. See [setup-steps.md](setup-steps.md) |
 | `setup.ps1` | Windows entry point: checks WSL2 and Docker, then runs `make <target>` inside WSL |
-| `compose.yaml` | Core stack: MLflow (+ Postgres, RustFS S3), Dolt; includes `compose/telemetry.yaml`. Scion is not a Compose service |
+| `compose.yaml` | Core stack: MLflow (+ Postgres, RustFS S3), Kata; includes `compose/telemetry.yaml`. Scion is not a Compose service |
 | `harness-configs/asf-opencode/` | ASF OpenCode harness: see [opencode-harness.md](opencode-harness.md) |
 | `templates/` | Agent roles: see [templates-and-skills.md](templates-and-skills.md) |
 | `skills/` | Skills published to the Hub as `skill://scion/global/<name>` |
 | `mlflow/bootstrap/` | MLflow startup: endpoint seeding for the configured provider (`seed_gateway.py`), GitHub Copilot login and LiteLLM fixes (`copilot_login.py`, `sitecustomize.py`), trace sessions |
-| `dolt/` | Dolt server image for Beads |
 | `telemetry/` | OTEL collector, Prometheus, Grafana, and the run exporter that groups agent metrics per epic (see `TELEMETRY.md`) |
 | `scripts/` | Build, sync and inspection tools (below) |
 | `catalog/` | Multi-agent team archetypes used by the orch-* templates |
@@ -63,19 +64,18 @@ Key scripts:
 
 | Script | Does |
 |---|---|
-| `scripts/sync-factory.py` | Build base image, `scion` CLI and the `asf-opencode` images; publish skills and templates; set `DOLT_URL` |
+| `scripts/sync-factory.py` | Build base image, `scion` CLI and the `asf-opencode` images; publish skills and templates; set `KATA_SERVER` |
 | `scripts/build-harness.py` | Build an `asf-opencode` variant (`--tools pnpm,python`) and install its harness-config |
 | `scripts/build-scion-base-image.py` | Build `scion-local-base` from the submodule |
 | `scripts/doctor.py`, `scripts/verify-scion.py` | Health checks with fixes |
 | `scripts/check-instruction-budgets.py` | Template contract and required coordination rules |
 | `scripts/publish-skills-to-hub.sh`, `scripts/sync-process-skill.py` | Skill publishing (process skill is version-pinned) |
-| `scripts/watch-beads.py` | Terminal view of beads, agents and friction |
 | `scripts/scion-cross-project.sh` | Implements `scion cross-project` commands; saves peer selection as JSON in Scion home |
 
 ## Deployment
 
 There is one: `scion server start` on this machine runs the Hub, its hosted Runtime
-Broker and the web UI in one process (`scripts/deployments/local.py`). MLflow, Dolt
+Broker and the web UI in one process (`scripts/deployments/local.py`). MLflow, Kata
 and telemetry run in Docker Compose next to it. `make setup-start` writes
 `~/.scion/settings.yaml` and starts the server; `scion server stop|status` control it.
 
@@ -115,11 +115,11 @@ refuses to switch a dirty checkout and fetches missing refs from the Scion remot
 
 | File | Holds | Written by |
 |---|---|---|
-| `asf.yaml` | Common settings with comments: Scion URLs, agent gateway, MLflow port, model provider and endpoint models, Dolt, Beads prefix | committed; override per machine in `asf.local.yaml` (gitignored) |
+| `asf.yaml` | Common settings with comments: Scion URLs, agent gateway, MLflow port, model provider and endpoint models, Kata port | committed; override per machine in `asf.local.yaml` (gitignored) |
 | `.env` | Docker compose variables, generated from `asf.yaml` (other keys kept) | setup |
-| `.env.secrets` | Model provider key (`MODEL_PROVIDER_API_KEY`), gateway credentials, Dolt passwords, admin identity; agent GitHub PATs are stored in the Hub and optionally the desktop keyring (see [setup-steps.md](setup-steps.md#optional-desktop-keyring-macos-linux-and-keepassxc)) | setup, from `.env.secrets.template` |
+| `.env.secrets` | Model provider key (`MODEL_PROVIDER_API_KEY`), gateway credentials, Kata token (`KATA_AUTH_TOKEN`), admin identity; agent GitHub PATs are stored in the Hub and optionally the desktop keyring (see [setup-steps.md](setup-steps.md#optional-desktop-keyring-macos-linux-and-keepassxc)) | setup, from `.env.secrets.template` |
 | `~/.scion/settings.yaml` | Scion settings: hub endpoint, identity, default harness (`scion.default_harness_config`, default `asf-opencode`), image registry, telemetry | `scripts/scion_settings.py` (keeps your edits except ASF-managed defaults) |
-| Hub env/secrets | `AGENT_GATEWAY_URL/TYPE/API_KEY`, `DOLT_URL`, `DOLT_DB_PASSWORD`, `BEADS_PREFIX` (only when `beads.prefix` is set), tokens; `GITHUB_TOKEN` is a secret environment variable with `always` injection | setup (`scion hub env/secret set`) |
+| Hub env/secrets | `AGENT_GATEWAY_URL/TYPE/API_KEY`, `KATA_SERVER`, `KATA_TRUST_PRIVATE_NETWORK`, `KATA_AUTH_TOKEN` (secret), tokens; `GITHUB_TOKEN` is a secret environment variable with `always` injection | setup (`scion hub env/secret set`) |
 
 ## CI and published images
 

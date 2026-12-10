@@ -38,8 +38,8 @@ configuration. These prompt/provisioner changes do not require an image rebuild.
 Inside the new agent, check that `~/.config/opencode/AGENTS.md` contains the coordinator
 instructions and that the launch command uses `--system-prompt`. For a behavioral
 smoke test, request a feature implementation. The coordinator should decompose the
-feature into multiple task beads for a team of agents (never a single developer),
-write the briefs into beads and/or `/scion-volumes/scratchpad/`, start the parallel
+feature into multiple Kata issues for a team of agents (never a single developer),
+write the actionable briefs into the issue bodies, start the parallel
 workers with `--harness-config asf-opencode`, and wait via Scion
 notifications, setting blocked status and ending its turn. It should not edit
 the code itself, delegate a feature to a single developer, or issue sleeps, delayed
@@ -49,7 +49,7 @@ not a filesystem or shell sandbox.
 ## Completion reporting
 
 Every role now requires a verified dispatcher handoff before `task_completed`.
-Bead briefs must identify the dispatcher separately from the human question contact:
+Kata issue briefs must identify the dispatcher separately from the human question contact:
 
 ```text
 Dispatcher: coord1

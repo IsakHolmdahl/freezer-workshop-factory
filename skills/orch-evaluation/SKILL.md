@@ -21,7 +21,7 @@ A passing score is $\ge 90/100$ with **0 Critical** and **0 Major** defects.
 |---|---|---|---|
 | **D1: Schema & Structural Compliance** | 25 pts | `schema_version: "1"`, no forbidden keys, kebab-case directories, no `home/`, valid skill frontmatter | Forbidden keys (`harness:`, `harness_config:`, `explicit_workspace:`, `config_dir:`), missing `scion-agent.yaml` or `agents.md`, present `home/` directory |
 | **D2: Lifecycle & Signal Safety** | 20 pts | Explicit `sciontool status` (`ask_user`, `blocked`, `task_completed`), zero `sleep`/polling, external callback pairing | Use of `sleep` or polling loops, missing blocked signal before wait, missing task_completed at exit |
-| **D3: Topology & Handoff Integrity** | 20 pts | 1:1 role matching, acyclic wait graph, briefs on `/scion-volumes/scratchpad/projects/<slug>/briefs/` | Circular wait deadlock, unquoted shell injection hazards in brief passing, missing handoff protocol |
+| **D3: Topology & Handoff Integrity** | 20 pts | 1:1 role matching, acyclic wait graph, briefs in Kata issue bodies (pass only the issue ref) | Circular wait deadlock, unquoted shell injection hazards in brief passing, missing handoff protocol |
 | **D4: Workspace & Durability** | 20 pts | Start-of-task workspace checks, disjoint file ownership in `shared-plain`, durable deliverable destinations | Deliverables written solely to `/tmp` or `/workspace/.scratch/`, unpushed git branches in `clone-per-agent`, uncoordinated edits in shared workspaces |
 | **D5: Prompt Clarity & Structure** | 15 pts | Separation of `system-prompt.md` and `agents.md`, no copy-pasted CLI manuals, clear checklists | Missing persona/operational split, ambiguous instructions |
 
@@ -130,7 +130,7 @@ Evaluate candidate systems across 6 core scenarios:
 |---|---|---|---|
 | D1: Schema & Structural Compliance | 25 | 25 | Clean schema v1, zero forbidden keys |
 | D2: Lifecycle & Signal Safety | 20 | 20 | Explicit transitions, zero sleep loops |
-| D3: Topology & Handoff Integrity | 20 | 20 | Acyclic wait graph, briefs on `/scion-volumes/scratchpad/projects/<slug>/briefs/` |
+| D3: Topology & Handoff Integrity | 20 | 20 | Acyclic wait graph, briefs in Kata issue bodies (pass only the issue ref) |
 | D4: Workspace & Durability | 20 | 20 | Disjoint files, deliverables on `/scion-volumes/scratchpad/` (reports/designs) and git branches (code) |
 | D5: Prompt Clarity & Structure | 15 | 15 | Sharp prompt/instructions separation |
 | **Total** | **100** | **100** | **Ready for production** |

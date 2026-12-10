@@ -17,8 +17,9 @@ import factory_env as fe
 from steps.common import Context, StepError, StepResult, cli
 
 SCION_FLAGS = ["--global", "--yes", "--non-interactive"]  # arguments after the `scion` binary
-LEGACY_HUB_ENV = ("MLFLOW_TRACKING_URI", "MLFLOW_API_KEY")  # names of earlier versions
-DEFAULT_DOLT_PASSWORD = "0" * 48
+# Names of earlier versions (Dolt/Beads were replaced by Kata).
+LEGACY_HUB_ENV = ("MLFLOW_TRACKING_URI", "MLFLOW_API_KEY", "DOLT_URL", "BEADS_PREFIX")
+LEGACY_HUB_SECRETS = ("DOLT_DB_PASSWORD",)
 
 
 def run(ctx: Context, **options) -> StepResult:
@@ -32,7 +33,7 @@ def run(ctx: Context, **options) -> StepResult:
     values = fe.settings()
     adapter.prepare_publish()
     _admin(adapter, values)
-    _database(adapter, values)
+    _task_tracker(adapter, values)
     _gateway(adapter, values)
     _git_identity(adapter, values)
     _sync(adapter, values)
@@ -58,15 +59,16 @@ def _admin(adapter, values) -> None:
         adapter.scion(["admin", "promote", "--email", email])  # best effort: the result is not checked
 
 
-def _database(adapter, values) -> None:
-    password = values.get("DOLT_DB_PASSWORD") or DEFAULT_DOLT_PASSWORD
-    _hub(adapter, "hub", "env", "set", "--scope", "hub", "--as-needed", "DOLT_URL", fe.dolt_url())
-    prefix = str(fe.get("beads.prefix", "") or "")
-    if prefix:
-        _hub(adapter, "hub", "env", "set", "--scope", "hub", "--always", "BEADS_PREFIX", prefix)
-    else:  # derived per project by the agent entrypoint
-        _hub(adapter, "hub", "env", "clear", "--scope", "hub", "BEADS_PREFIX", check=False)
-    _hub(adapter, "hub", "secret", "set", "--scope", "hub", "DOLT_DB_PASSWORD", password)
+def _task_tracker(adapter, values) -> None:
+    """Every agent gets the Kata daemon URL and its bearer token."""
+    token = values.get("KATA_AUTH_TOKEN")
+    if fe.is_placeholder(token):
+        raise StepError("KATA_AUTH_TOKEN missing in .env.secrets", ["./setup.py --only configuration"])
+    _hub(adapter, "hub", "env", "set", "--scope", "hub", "--always", "KATA_SERVER", fe.kata_url())
+    _hub(adapter, "hub", "env", "set", "--scope", "hub", "--always", "KATA_TRUST_PRIVATE_NETWORK", "1")
+    _hub(adapter, "hub", "env", "set", "--scope", "hub", "--always", "--secret", "KATA_AUTH_TOKEN", token)
+    for legacy in LEGACY_HUB_SECRETS:
+        _hub(adapter, "hub", "secret", "clear", "--scope", "hub", legacy, check=False)
 
 
 def _gateway(adapter, values) -> None:
@@ -100,7 +102,7 @@ def _git_config(key: str) -> str:
 def _sync(adapter, values) -> None:
     """Install harness-configs, skills and templates (the Hub must be running)."""
     result = adapter.run_repo_script("sync-factory.py", [
-        "--skip-build", "--skip-binary", "--dolt-url", fe.dolt_url()])
+        "--skip-build", "--skip-binary", "--kata-server", fe.kata_url()])
     if not result.ok:
         raise StepError(f"sync-factory.py failed: {_tail(result)}",
                         ["re-run: scripts/sync-factory.py --skip-build --skip-binary"])

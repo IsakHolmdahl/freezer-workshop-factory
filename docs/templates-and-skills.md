@@ -11,7 +11,7 @@ for skills, `skill-crafting`.
 ```text
 templates/<role>/
 ├── scion-agent.yaml   # description, model, env, secrets, skills
-├── agents.md          # operational workflow: what to do, commands, scratchpad & Beads, handoff
+├── agents.md          # operational workflow: what to do, commands, scratchpad & Kata, handoff
 └── system-prompt.md   # identity and cognitive stance
 ```
 
@@ -43,14 +43,14 @@ orch-evaluator, template-engineer, skill-craftsman (see `catalog/archetypes.md`)
 
 ## Conventions every role relies on
 
-- Work is tracked in Beads (`bd`) as a lightweight task DAG (`bd create`, `bd dep add`, `bd ready`, `--claim`, `bd close -r`) and backed by the shared scratchpad volume (`/scion-volumes/scratchpad/`). Workers are named `<bead-id>-<topic>-<role>`; their scratchpad brief (`/scion-volumes/scratchpad/projects/<slug>/briefs/<worker>.md`) holds the full instructions, including `Dispatcher:` and `Completion recipient:`.
-- Non-code deliverables (briefs, designs, research notes, QA/review reports, state files) are written as normal Markdown files to `/scion-volumes/scratchpad/projects/<slug>/` (never container-local `/workspace/.scratch/` or `/tmp/`), and the file path is recorded in `bd close "$BEADS_ISSUE_ID" -r "..."`.
+- Kata (`kata`) is the shared record of each assignment and result: a task DAG (`kata create`, `--parent`, `--blocked-by`, `kata ready`, `kata claim`, `kata close --done`) on the shared Kata daemon, backed by the shared scratchpad volume (`/scion-volumes/scratchpad/`) for working files and orchestration state. Dispatchers write the brief in the issue body (including `Dispatcher:` and `Completion recipient:`) and launch `<issue-ref>-<topic>-<role>` workers with `"Execute Kata issue <ref>"`. The harness registers the workspace's git-remote alias as a Kata project; without a git remote, dispatchers use `kata projects create "<slug>"` and `--project`. See [`kata-orchestration`](../skills/kata-orchestration/SKILL.md) and [`kata-work-tracking`](../skills/kata-work-tracking/SKILL.md).
+- Non-code deliverables (briefs, designs, research notes, QA/review reports, state files) are written as normal Markdown files to `/scion-volumes/scratchpad/projects/<slug>/` (never container-local `/workspace/.scratch/` or `/tmp/`), or attached/linked under **Further reading** on the Kata issue, and the outcome, checks and evidence reference are recorded in `kata close "$KATA_ISSUE_ID" --done --message "..."`.
 - Feature implementations always start a multi-agent team (never a single developer) and include committed Markdown documentation in `documentation/`, `docs/`, or `.docs/`.
-- Handoff: close the bead (`bd close "$BEADS_ISSUE_ID" -r "..."`), `scion message --non-interactive agent:<dispatcher> --body-file ...`, check the exit status, then `sciontool status task_completed`.
+- Handoff: close the issue (`kata close "$KATA_ISSUE_ID" --done --message "..."`), `scion message --non-interactive agent:<dispatcher> --body-file ...`, check the exit status, then `sciontool status task_completed`.
 - Waiting: schedule a wake-up reminder (`scion schedule create --in 10m --agent "$SCION_AGENT_NAME" --message "..."`), run `sciontool status blocked "<reason>"`, and end the turn; never sleep or poll.
-- Lessons: `bd remember "<fix>" --key <topic>`; agents receive `bd memories` (and auto-resolved `JAVA_HOME`) at start.
+- Lessons: record tooling fixes as shared Kata `blocker-memory` issues (`kata create "blocker:<topic>" --label blocker-memory --body "<fix>"`); agents query them with `kata list --label blocker-memory --status open` (they are no longer injected into `AGENTS.md`); `JAVA_HOME` is still auto-resolved at start.
 - Output: terse, per the `output-discipline` skill.
-- Security work is restricted: every role's `system-prompt.md` ends with a "Security changes" rule that allows it only through a skill named `security-change-procedure`. The factory ships without that skill and without a security role, so agents stop and escalate (bead label `escalation`) until a factory engineer writes the skill and attaches it to the roles that need it.
+- Security work is restricted: every role's `system-prompt.md` ends with a "Security changes" rule that allows it only through a skill named `security-change-procedure`. The factory ships without that skill and without a security role, so agents stop and escalate (Kata issue label `escalation`) until a factory engineer writes the skill and attaches it to the roles that need it.
 
 ## Skills
 
@@ -64,9 +64,9 @@ The `description` decides when an agent loads the skill, so state the trigger.
 Keep skills harness-neutral (no harness-specific paths). Scion also injects platform
 skills (`scion-messaging`, ...) into every agent; do not duplicate them.
 
-Notable skills: `beads-orchestration` (coordinators; `scripts/check-epic-friction.py`),
+Notable skills: `kata-orchestration` (coordinators; `scripts/check-epic-friction.py`),
 `cross-project-delegation` (coordinators; see [cross-project.md](cross-project.md)),
-`beads-work-tracking` (workers), `beads-hygiene` (curator), `software-engineering-process`
+`kata-work-tracking` (workers and coordinators), `kata-hygiene` (curator), `software-engineering-process`
 (version-pinned, see [agent-roles.md](agent-roles.md)), `agent-state-continuity`,
 `output-discipline`, `artifact-durability`, `structural-code-search` (code-touching roles; steers agents to the `ast-grep` CLI), `code-review`, `template-authoring`, `skill-crafting`.
 

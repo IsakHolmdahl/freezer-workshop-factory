@@ -15,14 +15,6 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 from steps import configuration, ui  # noqa: E402
 from steps.common import Context  # noqa: E402
 
-DOLT_PASSWORD = "a" * 40
-
-
-def fake_stack(volume):
-    """Stand-in for deployments.stack.core_stack whose volume() answers `volume`."""
-    return lambda cfg, **kw: SimpleNamespace(volume=lambda name: volume)
-
-
 @pytest.fixture(autouse=True)
 def no_live_side_effects(monkeypatch):
     def forbidden(*args, **kwargs):
@@ -41,13 +33,12 @@ def files(monkeypatch, tmp_path):
     secrets_file = tmp_path / ".env.secrets"
     template = tmp_path / ".env.secrets.template"
     template.write_text("SCION_ADMIN_EMAIL=<email>\nSCION_SERVER_AUTH_DISPLAYNAME=<name>\nGITHUB_TOKEN=\n"
-                        "DOLT_DB_PASSWORD=<pw>\nDOLT_ROOT_PASSWORD=<pw>\n")
+                        "KATA_AUTH_TOKEN=<token>\n")
     monkeypatch.setattr(configuration.fe, "LOCAL_CONFIG_FILE", local)
     monkeypatch.setattr(configuration.fe, "ENV_FILE", env)
     monkeypatch.setattr(configuration.fe, "SECRETS_FILE", secrets_file)
     monkeypatch.setattr(configuration.fe, "SECRETS_TEMPLATE", template)
     monkeypatch.setattr(configuration.fe, "ENV_TEMPLATE", tmp_path / "missing.template")
-    monkeypatch.setattr(configuration, "core_stack", fake_stack(None))
     monkeypatch.setattr(configuration.fe, "run",
                         lambda argv, **kw: SimpleNamespace(stdout={"user.email": "dev@example.com",
                                                                    "user.name": "Dev Eloper"}[argv[-1]]))
@@ -73,7 +64,7 @@ def test_first_run_writes_secrets_identity_and_provider_env(files):
     secrets_values = read(files.secrets)
     assert secrets_values["SCION_ADMIN_EMAIL"] == "dev@example.com"
     assert secrets_values["SCION_SERVER_AUTH_DISPLAYNAME"] == "Dev Eloper"
-    assert len(secrets_values["DOLT_DB_PASSWORD"]) == 48
+    assert len(secrets_values["KATA_AUTH_TOKEN"]) == 48
     assert read(files.env)["MLFLOW_GATEWAY_PROVIDER"] == "anthropic"
     assert not files.local.exists()  # --yes never chooses a provider or asks for a key
 
@@ -83,18 +74,12 @@ def test_secrets_file_is_private(files):
     assert oct(files.secrets.stat().st_mode & 0o777) == "0o600"
 
 
-def test_second_run_is_skipped_and_keeps_generated_passwords(files):
+def test_second_run_is_skipped_and_keeps_generated_token(files):
     configuration.run(ctx()[0])
-    first = read(files.secrets)["DOLT_DB_PASSWORD"]
+    first = read(files.secrets)["KATA_AUTH_TOKEN"]
     result = configuration.run(ctx()[0])
     assert result.status == "skipped"
-    assert read(files.secrets)["DOLT_DB_PASSWORD"] == first
-
-
-def test_existing_dolt_volume_gets_the_zero_default(files, monkeypatch):
-    monkeypatch.setattr(configuration, "core_stack", fake_stack("asf_dolt-data"))
-    configuration.run(ctx()[0])
-    assert read(files.secrets)["DOLT_DB_PASSWORD"] == "0" * 48
+    assert read(files.secrets)["KATA_AUTH_TOKEN"] == first
 
 
 def test_dry_run_writes_nothing(files):

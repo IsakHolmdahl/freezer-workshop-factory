@@ -11,7 +11,7 @@ skills:
   - uri: "skill://scion/global/output-discipline"
   - uri: "skill://scion/global/structural-code-search"
   - uri: "skill://scion/global/artifact-durability"
-  - uri: "skill://scion/global/beads-work-tracking"
+  - uri: "skill://scion/global/kata-work-tracking"
   - uri: "skill://scion/global/code-review"
   - uri: "skill://scion/global/code-review-and-quality"
   - uri: "skill://scion/global/planning-and-task-breakdown"

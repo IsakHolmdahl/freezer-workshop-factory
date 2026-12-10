@@ -21,9 +21,9 @@ def repo(tmp_path, monkeypatch):
                        ("SECRETS_FILE", ".env.secrets"), ("SECRETS_TEMPLATE", ".env.secrets.template")):
         monkeypatch.setattr(fe, attr, tmp_path / name)
     for key in list(__import__("os").environ):
-        if key.startswith(("SCION_", "AGENT_GATEWAY_", "DOLT_")):
+        if key.startswith(("SCION_", "AGENT_GATEWAY_", "KATA_")):
             monkeypatch.delenv(key)
-    # No Dolt volume yet, no git identity.
+    # No git identity.
     monkeypatch.setattr(fe, "run", lambda argv, **kw: fe.subprocess.CompletedProcess(argv, 0, "", ""))
     monkeypatch.setattr("deployments.stack.ComposeStack.volume", lambda self, name: None)
     return tmp_path
@@ -43,7 +43,7 @@ def test_doctor_config_flags_missing_files(repo):
     assert results["MODEL_PROVIDER_API_KEY set for provider anthropic"].status == doctor.FAIL
     assert results[".env matches asf.yaml"].status == doctor.WARN
     assert results["agent gateway configured"].status == doctor.OK
-    assert results["DOLT_DB_PASSWORD set in .env.secrets"].status == doctor.WARN
+    assert results["KATA_AUTH_TOKEN set in .env.secrets"].status == doctor.WARN
 
 
 def test_seed_gateway_endpoint_overrides(monkeypatch):

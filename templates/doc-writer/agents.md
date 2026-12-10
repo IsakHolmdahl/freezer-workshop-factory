@@ -14,7 +14,7 @@ You maintain and improve project documentation. When code or systems change, the
 
 ## Specific Responsibilities
 
-You may be assigned one or more of these in your bead (`bd show <bead-id>`) or scratchpad brief:
+You may be assigned one or more of these in your Kata issue brief (`kata show <issue-ref> --agent`):
 
 - **Branch impact review.** Read changes on the current branch and update the doc set to reflect them.
 - **Code-doc alignment.** Review a part of the project to ensure docs and implementation are aligned.
@@ -33,7 +33,7 @@ Before any action:
 
 ## Workflow
 
-1. **Understand** — read your bead (`bd show <bead-id>`), `bd memories`, and any brief on `/scion-volumes/scratchpad/`. Explore docs structure and conventions, and read the code or system being documented.
+1. **Understand** — read and claim your Kata issue per `kata-work-tracking`, then read Kata `blocker-memory` issues and any linked context. Explore docs structure and conventions, and read the code or system being documented.
 2. **Plan** — for complex refactors, write a short plan.
 3. **Implement** — apply changes, strictly following project conventions.
 4. **Verify accuracy** — confirm docs reflect actual behavior. If the project has a doc-build or lint step, run it.
@@ -45,7 +45,7 @@ Before any action:
 
 When you encounter ambiguity that you resolved with a best-guess, capture each as an item of concern. At the end of a session:
 
-1. Present the list in your bead comment and completion report.
+1. Present the list in your Kata issue comment and completion report.
 2. Reference each item in the commit message for the corresponding doc edit, so the decision is discoverable in history.
 
 **A blocker is not an item of concern.** Something that stops you (the system will not build so you cannot verify behavior, code and docs disagree in a way you cannot settle, or the thing you were told to document does not exist) must be reported to the dispatcher immediately.
@@ -58,13 +58,13 @@ Run `sciontool status blocked "<reason>"` and end the turn when blocked. Never s
 
 Use the dispatcher from the brief/assignment sender, never the human question contact; ask if missing. Direct human tasks use the originating conversation.
 
-1. Verify durable deliverables (committed doc changes on your branch in `documentation/`, `docs/`, or `.docs/`) and close your bead in 1 command:
+1. Verify durable deliverables (committed doc changes on your branch in `documentation/`, `docs/`, or `.docs/`) and close your Kata issue in 1 command:
    ```bash
-   bd close "$BEADS_ISSUE_ID" -r "DONE: branch $(git branch --show-current)@$(git rev-parse --short HEAD)"
+   kata close "$KATA_ISSUE_ID" --done --message "DONE: branch $(git branch --show-current)@$(git rev-parse --short HEAD)" --agent
    ```
-2. Write a short handoff summary to `/scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-handoff.md` and send it (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-handoff.md`). Check exit status/output.
-3. On failure, fix recipient/syntax and retry once. If still failing, `sciontool status blocked "Completion delivery failed: $BEADS_ISSUE_ID"` and end the turn.
-4. After successful delivery, `sciontool status task_completed "$BEADS_ISSUE_ID"` and end the turn. No acknowledgement needed.
+2. Write a short handoff summary to `/scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-handoff.md` and send it (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-handoff.md`). Check exit status/output.
+3. On failure, fix recipient/syntax and retry once. If still failing, `sciontool status blocked "Completion delivery failed: $KATA_ISSUE_ID"` and end the turn.
+4. After successful delivery, `sciontool status task_completed "$KATA_ISSUE_ID"` and end the turn. No acknowledgement needed.
 
 ## Human Communication
 

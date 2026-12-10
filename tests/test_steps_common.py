@@ -91,18 +91,18 @@ def test_no_build_flag_is_passed_through(monkeypatch):
 
 
 def test_services_starts_core_stack_without_scion_service(monkeypatch):
-    """Regression (review asf-vqq.13 #1): the services step must start MLflow/Dolt/telemetry."""
+    """Regression (review asf-vqq.13 #1): the services step must start MLflow/Kata/telemetry."""
     from deployments import stack
 
     monkeypatch.setattr(stack.fe, "compose_env", lambda: {"SCION_COMMIT": "abc123"})
     calls = []
     monkeypatch.setattr(stack, "run_command", lambda argv, **kw: calls.append(list(argv)) or SimpleNamespace(
         ok=True, stdout="", returncode=0))
-    monkeypatch.setattr(stack.ComposeStack, "services", lambda self: ["dolt", "scion", "mlflow"])
+    monkeypatch.setattr(stack.ComposeStack, "services", lambda self: ["kata", "scion", "mlflow"])
     monkeypatch.setattr(stack.ComposeStack, "up",
                         lambda self, services=(), **kw: calls.append(["up", *services]) or SimpleNamespace(ok=True))
     stack.start_core({}, build=True)
-    assert ["up", "dolt", "mlflow"] in calls
+    assert ["up", "kata", "mlflow"] in calls
 
 
 def test_start_core_creates_missing_external_network(monkeypatch):
@@ -116,7 +116,7 @@ def test_start_core_creates_missing_external_network(monkeypatch):
         return SimpleNamespace(ok=argv[1:3] != ["network", "inspect"], stdout="", returncode=0)
 
     monkeypatch.setattr(stack, "run_command", fake_command)
-    monkeypatch.setattr(stack.ComposeStack, "services", lambda self: ["dolt"])
+    monkeypatch.setattr(stack.ComposeStack, "services", lambda self: ["kata"])
     monkeypatch.setattr(stack.ComposeStack, "up", lambda self, services=(), **kw: SimpleNamespace(ok=True))
     stack.start_core({}, build=True)
     assert ["docker", "network", "create", stack.fe.COMPOSE_NETWORK] in calls

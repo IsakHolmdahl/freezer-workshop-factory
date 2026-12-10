@@ -9,7 +9,7 @@ Scion agents --OTLP--> otel-collector (:4317 gRPC, :4318 HTTP) --> Prometheus (:
 | Service | Image | Config |
 |---|---|---|
 | `otel-collector` | `otel/opentelemetry-collector-contrib` | `telemetry/otel-collector.yaml` (OTLP in, Prometheus exporter on :8889; traces/logs go to the collector's debug log) |
-| `run-exporter` | built from `telemetry/run-exporter/` | Reads Beads from Dolt and publishes `asf_run_*` metrics on :9105 (see [Runs](#runs-compare-coordinator-tasks)) |
+| `run-exporter` | built from `telemetry/run-exporter/` | Reads issues from Kata (`/api/v1/issues`, `/api/v1/events`) and publishes `asf_run_*` metrics on :9105 (see [Runs](#runs-compare-coordinator-tasks)) |
 | `prometheus` | `prom/prometheus` | `telemetry/prometheus.yml` (scrapes the collector and the run exporter) |
 | `grafana` | `grafana/grafana` | `telemetry/grafana/provisioning/` (datasource + dashboard provider), `telemetry/grafana/dashboards/` |
 
@@ -79,7 +79,7 @@ when an agent is created: agents created before it was added do not report.
 
 ## Runs: compare coordinator tasks
 
-A **run** is one epic in Beads: one task given to a coordinator. Agent metrics carry
+A **run** is one epic in Kata (an issue labelled `epic`): one task given to a coordinator. Agent metrics carry
 only the agent name, so `run-exporter` publishes which agent belonged to which epic
 and Grafana joins the two. Open **Dashboards → Scion → ASF Run Comparison**, pick the
 runs to compare in the **Run** dropdown and set the time range wide enough to cover
@@ -88,10 +88,10 @@ all of them: token and call totals are the last values seen inside that range.
 | Metric | Meaning |
 |---|---|
 | `asf_run_info{project, run, title, status, coordinator}` | One series per epic (`run` is the epic id) |
-| `asf_run_agent_info{project, run, scion_agent_slug, role, bead}` | Agent that worked in the run; join key for the `sciontool` metrics |
+| `asf_run_agent_info{project, run, scion_agent_slug, role, issue}` | Agent that worked in the run; join key for the `sciontool` metrics |
 | `asf_run_duration_seconds` | Epic created to closed (to now while it is open) |
-| `asf_run_beads{type, status}` | Beads under the epic |
-| `asf_run_labelled_beads{label}` | Beads labelled `rework`, `friction`, `agent-failed`, `user-interjection` or `escalation` |
+| `asf_run_issues{type, status}` | Kata issues under the epic (`type` from the `epic`/`bug`/`task` label) |
+| `asf_run_labelled_issues{label}` | Issues labelled `rework`, `friction`, `agent-failed`, `user-interjection` or `escalation` |
 | `asf_run_agents{role}` | Agents per role |
 | `asf_run_created_timestamp_seconds`, `asf_run_closed`, `asf_run_exporter_up` | Start time, closed flag, exporter health |
 
@@ -107,9 +107,10 @@ sum by (run) (
 
 How agents are matched (`telemetry/run-exporter/runs.py`):
 
-- The coordinator is the epic's assignee, else its creator. Start a new coordinator
+- The coordinator is the epic's owner, else its author. Start a new coordinator
   for each run: an agent that appears in several epics counts for the newest only.
-- A worker is a bead's assignee, or anyone who acted on the bead under a name that
-  starts with the bead id (`<bead-id>-<topic>-<role>`), so failed attempts count.
+- A worker is an issue's owner, or anyone who acted on the issue under a name that
+  starts with the issue ref (`<issue-ref>-<topic>-<role>`), so failed attempts count.
+  Children are found through Kata's `parent` link, at any depth.
 - The role is the name's suffix, matched against the directories in `templates/`.
 - Epics older than `RUN_EXPORTER_MAX_AGE_DAYS` (default 30) are left out.
