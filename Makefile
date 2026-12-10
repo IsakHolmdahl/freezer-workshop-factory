@@ -12,7 +12,7 @@ help:
 	@echo 'make start                 Start or update everything: services (rebuilt when changed), Hub and broker'
 	@echo 'make setup-auto            Unattended installation (accept defaults)'
 	@echo 'make setup-dry-run         Preview installation'
-	@echo 'make setup-services        Start MLflow, Dolt and telemetry; check the model endpoints'
+	@echo 'make setup-services        Start MLflow, Kata and telemetry; check the model endpoints'
 	@echo 'make setup-copilot         Log MLflow in to GitHub Copilot (browser, pasted token or editor login)'
 	@echo 'make setup-scion           Choose CLI location and build Scion'
 	@echo 'make setup-cli             Install/update CLI shim and helpers without building Scion'

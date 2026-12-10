@@ -27,18 +27,16 @@ services:
       - run-exporter
     restart: unless-stopped
 
-  # Factory runs (Beads epics) as asf_run_* metrics, to group agent telemetry per run.
+  # Factory runs (Kata epics) as asf_run_* metrics, to group agent telemetry per run.
   run-exporter:
-    image: asf-run-exporter:1   # built locally, like dolt
+    image: asf-run-exporter:1   # built locally
     build:
       context: ./telemetry/run-exporter
     env_file:
-      - path: .env.secrets   # DOLT_DB_PASSWORD
+      - path: .env.secrets   # KATA_AUTH_TOKEN
         required: false
     environment:
-      DOLT_HOST: dolt
-      DOLT_PORT: "3306"
-      DOLT_DB_USER: ${DOLT_DB_USER:-beads}
+      KATA_SERVER: http://kata:7777
       RUN_EXPORTER_ROLES_DIR: /templates
       RUN_EXPORTER_MAX_AGE_DAYS: ${RUN_EXPORTER_MAX_AGE_DAYS:-30}
     volumes:
@@ -46,7 +44,7 @@ services:
     ports:
       - "127.0.0.1:${RUN_EXPORTER_PORT:-9105}:9105"
     depends_on:
-      dolt:
+      kata:
         condition: service_healthy
     restart: unless-stopped
 

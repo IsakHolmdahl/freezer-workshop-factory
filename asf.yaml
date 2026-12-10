@@ -63,20 +63,10 @@ mlflow:
     medium: claude-sonnet-5-5
     large: claude-opus-5-5
 
-# Dolt server holding the Beads databases (docker compose service "dolt").
-dolt:
-  port: 3307
-  # Fixed once the database is created; changing them later needs a new volume.
-  database: beads
-  user: beads
-
-beads:
-  # Each project gets its own database on the Dolt server, named after the
-  # project: beads_<project-slug> (e.g. beads_order_service_api).
-  # Issue ID prefix for new project databases. Empty: abbreviated from the
-  # project slug (order-service-api -> osa-a1b, ai-software-factory -> asf-a1b).
-  # A value here applies to every new project; existing databases keep their prefix.
-  prefix: ""
+# Kata issue tracker daemon (docker compose service "kata"). Each Scion project
+# becomes a Kata project, registered by the agents from the workspace's git remote.
+kata:
+  port: 7777
 
 # Legacy settings for scripts/cross-project.py. The installed shell command
 # scion cross-project setup stores its selection as JSON in Scion home instead.

@@ -163,7 +163,7 @@ Every **Critical** and **Required** finding must include a specific fix recommen
 ## Review Process
 
 1. **Understand the intent.** What is the change trying to accomplish? Read the spec, brief,
-   or bead (`bd show <bead-id>`) before the code.
+   or Kata issue (`kata show <ref> --agent`) before the code.
 2. **Review the tests first.** They reveal intent and coverage. Do they test behavior rather
    than implementation? Are edge cases covered? Would they catch a regression?
 3. **Review the implementation** against the five axes, file by file.
@@ -172,7 +172,7 @@ Every **Critical** and **Required** finding must include a specific fix recommen
    checked? Is there a before/after for behavioral changes?
 
 Run the project's build, lint, and test commands (see `AGENTS.md` / `CLAUDE.md` and
-`bd memories`) to confirm the change is clean.
+`kata list --label blocker-memory --status open --agent`) to confirm the change is clean.
 
 **When that gate cannot be run, disclose it — do not skip it silently.** You will often be
 reviewing in a fresh container against a sparse or partial checkout: dependencies not
@@ -213,10 +213,10 @@ dead code; do not silently delete something you are unsure about.
 
 ## Output Format
 
-Write the review report as a Markdown file on the shared scratchpad (`/scion-volumes/scratchpad/projects/<slug>/<bead-id>-review.md`) and record a 1-line verdict comment on the bead (`bd comments add <bead-id> "VERDICT: APPROVE|REQUEST CHANGES — see /scion-volumes/scratchpad/projects/<slug>/<bead-id>-review.md"`):
+Write the review report as a Markdown file on the shared scratchpad (`/scion-volumes/scratchpad/projects/<slug>/<issue-ref>-review.md`) and record a 1-line verdict comment on the issue (`kata comment <issue-ref> --body "VERDICT: APPROVE|REQUEST CHANGES — see /scion-volumes/scratchpad/projects/<slug>/<issue-ref>-review.md" --agent`):
 
 ```markdown
-# <PR or change/bead identifier>: <title> — Review
+# <PR or change/issue identifier>: <title> — Review
 
 ## Executive Summary
 <2 sentences. State the risk level: LOW / MEDIUM / HIGH / CRITICAL.>
@@ -334,7 +334,7 @@ git rev-parse origin/main 2>&1
 
 ### Verify the actual base ref
 
-When reviewing a `work/<bead-id>-*` branch against an `epic/<epic-id>-*` integration branch,
+When reviewing a `work/<issue-ref>-*` branch against an `epic/<epic-id>-*` integration branch,
 compute the merge-base against the epic branch:
 
 ```bash

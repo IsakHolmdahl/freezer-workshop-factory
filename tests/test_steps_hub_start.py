@@ -107,10 +107,10 @@ def test_start_help_exits_zero():
 
 @pytest.fixture
 def settings(monkeypatch):
-    values = {"SCION_ADMIN_EMAIL": "admin@example.com", "COPILOT_GITHUB_TOKEN": "tok-1"}
+    values = {"SCION_ADMIN_EMAIL": "admin@example.com", "COPILOT_GITHUB_TOKEN": "tok-1", "KATA_AUTH_TOKEN": "kt-1"}
     monkeypatch.setattr(fe, "settings", lambda: values)
     monkeypatch.setattr(fe, "run", lambda argv, **kw: subprocess.CompletedProcess(argv, 0, "git-value\n", ""))
-    monkeypatch.setattr(fe, "dolt_url", lambda cfg=None: "mysql://beads@127.0.0.1:3307")
+    monkeypatch.setattr(fe, "kata_url", lambda cfg=None: "http://127.0.0.1:7777")
     monkeypatch.setattr(fe, "gateway_url", lambda cfg=None: "http://gw")
     monkeypatch.setattr(fe, "gateway_type", lambda cfg=None: "openai")
     monkeypatch.setattr(fe, "gateway_context_env", lambda cfg=None: {})
@@ -123,11 +123,21 @@ def test_hub_wiring_publishes_through_adapter(settings):
     assert hub_wiring.run(ctx).status == "done"
     assert adapter.published
     joined = [" ".join(c) for c in adapter.commands]
-    assert any("hub secret set --scope hub DOLT_DB_PASSWORD" in c for c in joined)
+    assert any("hub env set --scope hub --always --secret KATA_AUTH_TOKEN kt-1" in c for c in joined)
+    assert any("hub env set --scope hub --always KATA_SERVER http://127.0.0.1:7777" in c for c in joined)
+    assert any("hub secret clear --scope hub DOLT_DB_PASSWORD" in c for c in joined)  # legacy Dolt secret
     assert any("AGENT_GATEWAY_API_KEY" in c for c in joined)
     assert any("admin promote --email admin@example.com" in c for c in joined)
     assert not any("COPILOT" in c for c in joined)
     assert adapter.repo_scripts[0][0] == "sync-factory.py"
+
+
+def test_hub_wiring_requires_kata_token(settings):
+    settings.pop("KATA_AUTH_TOKEN")
+    ctx, _ = make_ctx(FakeAdapter())
+    with pytest.raises(StepError) as error:
+        hub_wiring.run(ctx)
+    assert "KATA_AUTH_TOKEN" in error.value.message
 
 
 def test_hub_wiring_secrets_never_go_through_argv_other_than_scion(settings):
@@ -138,7 +148,7 @@ def test_hub_wiring_secrets_never_go_through_argv_other_than_scion(settings):
 
 
 def test_hub_wiring_failed_command_is_a_step_error_with_fix(settings):
-    adapter = FakeAdapter(commands_fail=["DOLT_URL"])
+    adapter = FakeAdapter(commands_fail=["KATA_SERVER"])
     ctx, _ = make_ctx(adapter)
     with pytest.raises(StepError) as error:
         hub_wiring.run(ctx)

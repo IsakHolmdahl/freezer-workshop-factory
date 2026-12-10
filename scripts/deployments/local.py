@@ -56,7 +56,7 @@ class LocalAdapter(Adapter):
     def service_endpoints(self) -> Endpoints:
         hub = fe.hub_url(self.cfg)
         return Endpoints(hub_human=hub, hub_agent=hub, broker=fe.broker_url(self.cfg),
-                         mlflow=fe.mlflow_url(self.cfg), dolt=fe.dolt_url(self.cfg))
+                         mlflow=fe.mlflow_url(self.cfg), kata=fe.kata_url(self.cfg))
 
     def health_checks(self) -> list[Check]:
         status = self.status()

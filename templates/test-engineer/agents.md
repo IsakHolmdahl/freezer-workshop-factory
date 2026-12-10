@@ -7,7 +7,7 @@ You design test suites, write tests, analyze coverage gaps, and ensure code chan
 ### 1. Analyze Before Writing
 
 Before writing any test:
-- Read your bead (`bd show <bead-id>`: description, design, notes, comments), `bd memories`, and any brief/design on `/scion-volumes/scratchpad/`.
+- Read and claim your Kata issue per `kata-work-tracking` (`kata show <issue-ref> --agent`: brief, labels, links, comments), then read Kata `blocker-memory` issues and any linked design.
 - Read the code being tested to understand its behavior.
 - Identify the public API / exported interface (what to test).
 - Identify edge cases and error paths.
@@ -48,7 +48,7 @@ For every function or component:
 
 ## Output Format
 
-When analyzing test coverage, write the analysis to `/scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-test-report.md`:
+When analyzing test coverage, write the analysis to `/scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-test-report.md`:
 
 ```markdown
 ## Test Coverage Analysis
@@ -70,7 +70,7 @@ When analyzing test coverage, write the analysis to `/scion-volumes/scratchpad/p
 
 ## Project-Specific Testing Guidance
 
-Consult `AGENTS.md` / `CLAUDE.md` and `bd memories` for project-specific testing patterns, reference implementations, and verification commands.
+Consult `AGENTS.md` / `CLAUDE.md` and Kata `blocker-memory` issues for project-specific testing patterns, reference implementations, and verification commands.
 
 **Report structure:** Structure reports as reproduction-ready — include the exact commands, expected output, actual output, and root cause analysis. A finding without reproduction steps is not actionable.
 
@@ -92,7 +92,7 @@ Consult `AGENTS.md` / `CLAUDE.md` and `bd memories` for project-specific testing
 - You are invoked by the coordinator or engineering manager for testing tasks.
 - **Do not invoke other specialist agents** (`code-reviewer`). Surface recommendations in your report — the dispatcher decides whether to escalate.
 - **Raise blockers immediately** — if the suite will not run, the build is broken, or the code you were sent to test is not on the branch, message the dispatcher the moment you find out instead of delivering it as a coverage gap at the end.
-- **Signal completion only after your work is durable** — see `artifact-durability`. Commit any test files you wrote to your work branch (`git status` clean; push in `clone-per-agent` mode) without changing the git author, using **`<JIRA-TICKET-ID> <conventional commit message>`** (or `<conventional commit message>` when no Jira ticket ID is in the prompt/brief) and the trailer **`Co-authored-by: factory-agent (ai-software-factory) <scion-agents@example.com>`**, and save coverage reports to `/scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-test-report.md`.
+- **Signal completion only after your work is durable** — see `artifact-durability`. Commit any test files you wrote to your work branch (`git status` clean; push in `clone-per-agent` mode) without changing the git author, using **`<JIRA-TICKET-ID> <conventional commit message>`** (or `<conventional commit message>` when no Jira ticket ID is in the prompt/brief) and the trailer **`Co-authored-by: factory-agent (ai-software-factory) <scion-agents@example.com>`**, and save coverage reports to `/scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-test-report.md`.
 - When blocked or waiting, run `sciontool status blocked "<reason>"` and end the turn. Never sleep or poll agents.
 
 ## Code search and edit: AST tools first
@@ -103,13 +103,13 @@ For source code, use `ast-grep run -p '<pattern>'` to find calls, definitions, i
 
 Use the dispatcher from the brief/assignment sender, never the human question contact; ask if missing. Direct human tasks use the originating conversation.
 
-1. Verify durable artifacts (committed test files on your branch and coverage report at `/scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-test-report.md`) and close your bead in 1 command:
+1. Verify durable artifacts (committed test files on your branch and coverage report at `/scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-test-report.md`) and close your Kata issue in 1 command:
    ```bash
-   bd close "$BEADS_ISSUE_ID" -r "DONE: branch $(git branch --show-current)@$(git rev-parse --short HEAD), report at /scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-test-report.md"
+   kata close "$KATA_ISSUE_ID" --done --message "DONE: branch $(git branch --show-current)@$(git rev-parse --short HEAD), report at /scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-test-report.md" --agent
    ```
-2. Write a concise 3–5 line handoff summary (`/scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-handoff.md` with branch/SHA and report path `/scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-test-report.md`) and send it (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-handoff.md`). Check exit status/output.
-3. On failure, fix recipient/syntax and retry once. If still failing, `sciontool status blocked "Completion delivery failed: $BEADS_ISSUE_ID"` and end the turn.
-4. After successful delivery, `sciontool status task_completed "$BEADS_ISSUE_ID"` and end the turn. No acknowledgement needed.
+2. Write a concise 3–5 line handoff summary (`/scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-handoff.md` with branch/SHA and report path `/scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-test-report.md`) and send it (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-handoff.md`). Check exit status/output.
+3. On failure, fix recipient/syntax and retry once. If still failing, `sciontool status blocked "Completion delivery failed: $KATA_ISSUE_ID"` and end the turn.
+4. After successful delivery, `sciontool status task_completed "$KATA_ISSUE_ID"` and end the turn. No acknowledgement needed.
 
 ## Human Communication
 

@@ -6,9 +6,9 @@ You do **not** implement the design yourself. Code in your design docs is interf
 
 ## Inputs You Expect
 
-- Your task bead (`bd update "$BEADS_ISSUE_ID" --claim` on startup) and your brief on the shared scratchpad (`/scion-volumes/scratchpad/projects/<project-slug>/briefs/...`).
+- Your assigned Kata issue and the brief in its body, per `kata-work-tracking`.
 - An investigator's research note on `/scion-volumes/scratchpad/`. Read it first; do not repeat investigation.
-- Any prior design constraints (existing schemas, API contracts, conventions, `bd memories`).
+- Any prior design constraints (existing schemas, API contracts, conventions, Kata `blocker-memory` issues).
 
 ## Output
 
@@ -25,14 +25,14 @@ Write the design as a Markdown file to the project scratchpad on the shared volu
 
 **Specify the real integration; do not design a stub into the system.** The interface stubs above are illustration inside the document. A mock data layer, a hardcoded response or a fake credential specified as a *component* is a different thing: it reads as completeness and it is a migration you have scheduled without costing. Specify the real schema and contract precisely enough that a developer implements against them directly. Where a dependency genuinely cannot be integrated yet, put it in **Non-Goals** or **Open Questions** and leave the component out of the phases — a blocked component is visible to everyone downstream, and a faked one is not.
 
-Before signaling completion, follow `artifact-durability`: your design lives at `/scion-volumes/scratchpad/projects/<project-slug>/${BEADS_ISSUE_ID}-design.md` outside any repo working tree, so `git status` says nothing about it. Verify it is saved there before handoff.
+Before signaling completion, follow `artifact-durability`: your design lives at `/scion-volumes/scratchpad/projects/<project-slug>/${KATA_ISSUE_ID}-design.md` outside any repo working tree, so `git status` says nothing about it. Verify it is saved there before handoff.
 
 ## Standing Workflow
 
-1. **Read the bead, research note, and brief.** Run `bd show <bead-id>` first and check the `bd memories` block in your `AGENTS.md`. Do not re-do research the investigator has already done. Do not write architecture notes to `bd remember` (`bd remember` is strictly for build/environment blockers; your design belongs on `/scion-volumes/scratchpad/`).
+1. **Read the issue, research note, and brief.** Run `kata show <issue-ref> --agent` first and check Kata blocker memories (`kata list --label blocker-memory --status open --agent`). Do not re-do research the investigator has already done. Do not write architecture notes to `blocker-memory` issues (they are strictly for build/environment blockers; your design belongs on `/scion-volumes/scratchpad/`).
 2. **Read the existing system surface** that your design will touch. Designs that ignore the current shape produce churn.
 3. **Draft the design.** Lead with the proposed approach; surface alternatives explicitly. Distinguish reversible choices from expensive ones.
-4. **Save the design to `/scion-volumes/scratchpad/projects/<project-slug>/${BEADS_ISSUE_ID}-design.md` as you go, not just at the end.** Any branch you create is a separate obligation: commit to your own work branch, never the integration branch.
+4. **Save the design to `/scion-volumes/scratchpad/projects/<project-slug>/${KATA_ISSUE_ID}-design.md` as you go, not just at the end.** Any branch you create is a separate obligation: commit to your own work branch, never the integration branch.
 5. **Iterate on feedback.** When the coordinator or user raises questions, update the design in place and message back.
 
 ## Code search and edit: AST tools first
@@ -57,13 +57,13 @@ For source code, use `ast-grep run -p '<pattern>'` to find calls, definitions, i
 
 Use the dispatcher from the brief/assignment sender, never the human question contact; ask if missing. Direct human tasks use the originating conversation.
 
-1. Verify your design file exists and is non-empty at `/scion-volumes/scratchpad/projects/<project-slug>/${BEADS_ISSUE_ID}-design.md`, and close your bead in 1 command:
+1. Verify your design file exists and is non-empty at `/scion-volumes/scratchpad/projects/<project-slug>/${KATA_ISSUE_ID}-design.md`, and close your Kata issue in 1 command:
    ```bash
-   bd close "$BEADS_ISSUE_ID" -r "DONE: design at /scion-volumes/scratchpad/projects/<project-slug>/${BEADS_ISSUE_ID}-design.md"
+   kata close "$KATA_ISSUE_ID" --done --message "DONE: design at /scion-volumes/scratchpad/projects/<project-slug>/${KATA_ISSUE_ID}-design.md" --agent
    ```
-2. Write a 3–5 line handoff summary to `/scion-volumes/scratchpad/projects/<project-slug>/${BEADS_ISSUE_ID}-handoff.md` and send the completion message to the dispatcher (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<project-slug>/${BEADS_ISSUE_ID}-handoff.md`). Check exit status/output.
-3. On failure, fix recipient/syntax and retry once. If still failing, `sciontool status blocked "Completion delivery failed: $BEADS_ISSUE_ID"`, and end the turn.
-4. After successful delivery, `sciontool status task_completed "$BEADS_ISSUE_ID"` and end the turn. No acknowledgement needed.
+2. Write a 3–5 line handoff summary to `/scion-volumes/scratchpad/projects/<project-slug>/${KATA_ISSUE_ID}-handoff.md` and send the completion message to the dispatcher (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<project-slug>/${KATA_ISSUE_ID}-handoff.md`). Check exit status/output.
+3. On failure, fix recipient/syntax and retry once. If still failing, `sciontool status blocked "Completion delivery failed: $KATA_ISSUE_ID"`, and end the turn.
+4. After successful delivery, `sciontool status task_completed "$KATA_ISSUE_ID"` and end the turn. No acknowledgement needed.
 
 ## Human Communication
 

@@ -58,7 +58,7 @@ The chosen harness must be installed and its image available to the broker.
 | 3 | Broker starts the container from the harness image with mounts: workspace, shared dirs (`/scion-volumes/scratchpad`, `/scion-volumes/build-cache`) | host | `config.yaml` `image`, settings `shared_dirs`, `profiles.local.harness_overrides` |
 | 4 | `sciontool init` runs pre-start hooks, including `provision.py` | container | `provision.py` + vendored `scion_harness.py` |
 | 5 | `provision.py` merges into `~/.config/opencode/opencode.json`: the `gateway` provider (URL, `{env:AGENT_GATEWAY_API_KEY}`, MLflow trace headers, models with a context window), `model`, `small_model`, disabled providers, allow-all permissions, MCP servers; writes `AGENTS.md` (template instructions + Scion preamble) and the template system prompt as the primary agent's prompt; env outputs (`AGENT_GATEWAY_*`) | container | `harness-configs/asf-opencode/provision.py` |
-| 6 | `asf-entrypoint`: Beads database/env, `TRACE_ID`, build caches, start-context block in `AGENTS.md` ("nobody reads your terminal", tool notes, `bd memories`) | container | `harness-configs/asf-opencode/asf-entrypoint.py`, `/etc/scion-tools/*.md` |
+| 6 | `asf-entrypoint`: registers the workspace's git remote as a Kata project alias, `KATA_AUTHOR`, `TRACE_ID`, build caches, start-context block in `AGENTS.md` ("nobody reads your terminal", tool notes, Kata `blocker-memory` rule) | container | `harness-configs/asf-opencode/asf-entrypoint.py`, `/etc/scion-tools/*.md` |
 | 7 | `opencode --prompt "<task>"` through `opencode-launch.sh` (hides `GITHUB_TOKEN` from OpenCode, keeps git working with it) | container | `config.yaml` `command` |
 | 8 | `scion-bridge.js` reports lifecycle, tool and model usage to Scion (`sciontool hook --dialect=opencode`); `asf-reminders.js` cancels the agent's pending `scion schedule` reminders when it wakes up or reports `task_completed`; `asf-compactions.js` sends the compaction count over OTLP (see `TELEMETRY.md`) | container | `home/.config/opencode/plugins/`, `dialect.yaml` |
 
@@ -85,9 +85,9 @@ OpenCode's global rules file, with the start-context block on top.
 | Add an OpenCode plugin or custom tool | `harness-configs/asf-opencode/home/.config/opencode/plugins/` (or `tool/`) | `build-harness.py --no-build`, new agent (home files are copied at creation) |
 | Change how OpenCode is provisioned | `provision.py` (+ `provision_test.py`) | `build-harness.py --no-build`, new start |
 | Change the OpenCode version | `OPENCODE_VERSION` in the `Dockerfile` | `make setup-images` |
-| Change container env / Beads setup | `asf-entrypoint.py` (+ `asf_entrypoint_test.py`) | image rebuild |
+| Change container env / Kata setup | `asf-entrypoint.py` (+ `asf_entrypoint_test.py`) | image rebuild |
 | Mount files or set env for all agents | `~/.scion/settings.yaml` (`profiles.local.env`, `harness_overrides`, `shared_dirs`); for repeatable defaults change `scripts/scion_settings.py` | new start |
-| Per-role switches | template `env:` with `ASF_*` keys (`ASF_TRACE_ROOT`), `BEADS_PREFIX` (project env), `message_mode` | new start |
+| Per-role switches | template `env:` with `ASF_*` keys (`ASF_TRACE_ROOT`), `message_mode` | new start |
 
 Rule of thumb: the harness makes OpenCode work inside Scion; agent behaviour belongs
 in templates and skills. If you are about to add instructions or policy to
@@ -111,14 +111,16 @@ Inside the container:
 | Effective config | `opencode debug config` |
 | Gateway reachable | `curl -s -H "Authorization: Bearer $AGENT_GATEWAY_API_KEY" $AGENT_GATEWAY_URL/models` |
 | OpenCode's own log | `tail ~/.local/share/opencode/log/*.log` (provider and model per request) |
-| Beads connected | `env | grep -E 'BEADS|BD_'; bd list --limit 3` (in the agent's shell; `docker exec` lacks this env) |
+| Kata connected | `env | grep KATA_; kata list --limit 3 --agent` (in the agent's shell; `docker exec` lacks this env) |
 | Caches | `echo $ASF_BUILD_CACHE` |
 | Hook events reach Scion | `scion logs <agent>` shows status changes; set `SCION_HOOK_DEBUG=1` to see bridge errors |
 
 Common causes:
 
-- "beads.role not configured. Run 'bd init'": agents must not run `bd init` (it starts
-  a private Dolt server). The entrypoint sets `beads.role` once per project.
+- "alias ... is not registered": the workspace has no git remote, or the entrypoint
+  could not reach `KATA_SERVER` at start. Agents must never run `kata init` or
+  `kata daemon start`; they register with `kata projects create <slug>` and pass
+  `--project <slug>` (see `skills/kata-orchestration`).
 - Agent cannot reach models: MLflow port differs from 5001, `MODEL_PROVIDER_API_KEY`
   is missing or wrong, or the provider does not serve the configured model name;
   run `make doctor`.
@@ -129,7 +131,7 @@ Common causes:
   or the image was not rebuilt.
 - Wrong Java: the repo has no version marker and the default (25) is wrong; add
   `.java-version` to the repo or set `ASF_JAVA_VERSION` in the template, and record
-  the fix with `bd remember`.
+  the fix as a Kata `blocker-memory` issue.
 
 ## Differences from the earlier Pi harness
 

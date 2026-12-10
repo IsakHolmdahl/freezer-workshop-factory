@@ -83,7 +83,7 @@ broker or agents (`hosted/user/windows.md`). On Windows, ASF runs inside WSL2.
 - Workspace: `SCION_WORKSPACE_MODE` (shared, worktree or clone per agent);
   `/workspace` is the repo (`local/workspace.md`, `local/workspaces-and-sharing.md`).
 - Shared dirs: project shared directories are mounted at `/scion-volumes/<name>`;
-  ours is `scratchpad` (Beads workspace, build caches, trace ID).
+  ours is `scratchpad` (shared working files, build caches, trace ID).
 - Secrets and env: Hub/project/user scopes (`hosted/user/secrets.md`).
 
 ## CLI you will use

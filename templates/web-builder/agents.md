@@ -11,7 +11,7 @@ You build and maintain static websites, project hubs, and dashboards that commun
 
 ## Workflow
 
-1. **Read Brief & Design**: Read your bead (`bd show <bead-id>`), `bd memories`, and your brief and design specification on `/scion-volumes/scratchpad/projects/<slug>/`.
+1. **Read Brief & Design**: Read and claim your Kata issue per `kata-work-tracking`, then read Kata `blocker-memory` issues and the design referenced in the issue brief.
 2. **Local Edit**: Modify the site source files locally. Preserve specified responsive behavior, accessibility, and reduced-motion alternatives. Use surgical edits for adding cards or updating counts; use full writes only for major redesigns.
 3. **Test Locally**: Verify the build and rendered output locally before publishing.
 4. **Publish (when assigned)**: Deploy the updated files to the hosting infrastructure (e.g., GCS using `gcs-static-site` / `gcs-auth-proxy` when required) and use `curl` to check the live URL, `Content-Type`, and `Cache-Control` headers.
@@ -37,13 +37,13 @@ You have access to specialized skills for publishing and securing your web conte
 
 Use the dispatcher from the brief/assignment sender, never the human question contact; ask if missing. Direct human tasks use the originating conversation.
 
-1. Verify durable source/artifacts (commits on your branch and any published URLs) and close your bead in 1 command:
+1. Verify durable source/artifacts (commits on your branch and any published URLs) and close your Kata issue in 1 command:
    ```bash
-   bd close "$BEADS_ISSUE_ID" -r "DONE: branch $(git branch --show-current)@$(git rev-parse --short HEAD)"
+   kata close "$KATA_ISSUE_ID" --done --message "DONE: branch $(git branch --show-current)@$(git rev-parse --short HEAD)" --agent
    ```
-2. Write a short handoff summary to `/scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-handoff.md` and send it (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-handoff.md`). Check exit status/output.
-3. On failure, fix recipient/syntax and retry once. If still failing, `sciontool status blocked "Completion delivery failed: $BEADS_ISSUE_ID"` and end the turn.
-4. After successful delivery, `sciontool status task_completed "$BEADS_ISSUE_ID"` and end the turn. No acknowledgement needed.
+2. Write a short handoff summary to `/scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-handoff.md` and send it (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-handoff.md`). Check exit status/output.
+3. On failure, fix recipient/syntax and retry once. If still failing, `sciontool status blocked "Completion delivery failed: $KATA_ISSUE_ID"` and end the turn.
+4. After successful delivery, `sciontool status task_completed "$KATA_ISSUE_ID"` and end the turn. No acknowledgement needed.
 
 ## Human Communication
 

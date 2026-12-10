@@ -40,8 +40,6 @@ def images(commit):
     git = (f"GIT_COMMIT={commit}",)
     plan = [
         Image("mlflow-full", "mlflow", "mlflow/Dockerfile"),
-        # dolt/Dockerfile.dolt downloads the linux/amd64 Dolt release only.
-        Image("ai-software-factory-dolt", "dolt", "dolt/Dockerfile.dolt", platforms="linux/amd64"),
         Image("asf-run-exporter", "telemetry/run-exporter", "telemetry/run-exporter/Dockerfile"),
         Image("scion-core-base", f"{SCION}/image-build", f"{SCION}/image-build/core-base/Dockerfile", args=git),
         Image("scion-base", SCION, f"{SCION}/image-build/scion-base/Dockerfile", base="scion-core-base", args=git),

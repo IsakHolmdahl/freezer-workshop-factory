@@ -68,7 +68,7 @@ def choose_interactively(tools):
     if not sys.stdin.isatty():
         raise Failure("no --tools given and stdin is not a terminal")
     names = list(tools)
-    print("Optional tools (the base always has Node, OpenCode, bd, dolt, and rtk):")
+    print("Optional tools (the base always has Node, OpenCode, kata, and rtk):")
     for number, name in enumerate(names, 1):
         print(f"  {number}. {name:<8} provides {' '.join(tools[name])}")
     answer = input("Select by number or name, comma-separated (empty for none): ").strip()

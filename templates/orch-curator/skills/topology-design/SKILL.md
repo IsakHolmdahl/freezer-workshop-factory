@@ -4,7 +4,7 @@ description: >-
   Select and design multi-agent coordination topologies, role boundaries,
   communication graphs, and orchestration blueprints in Scion. Use when
   designing a new agent team, refactoring an existing team's workflow,
-  choosing between Coordinator-Worker, Pipeline, Panel, or Beads/Gas-Town
+  choosing between Coordinator-Worker, Pipeline, Panel, or Kata Convoy
   patterns, or writing a team blueprint.md.
 ---
 
@@ -18,19 +18,19 @@ This skill guides the selection, decomposition, and contract specification of mu
 
 Evaluate project constraints across these four canonical coordination patterns:
 
-| Dimension | Coordinator-Worker (Hub & Spoke) | Beads / Gas-Town Convoy (`bd` Ledger) | Staged Pipeline (DAG with Gates) | Panel / Round-Table (Deliberative) |
+| Dimension | Coordinator-Worker (Hub & Spoke) | Kata Convoy (`kata` Ledger) | Staged Pipeline (DAG with Gates) | Panel / Round-Table (Deliberative) |
 |---|---|---|---|---|
 | **Ideal Team Size** | 2–6 agents | 3–12+ agents | 3–6 agents | 3–8 agents |
-| **Coupling Level** | Medium (central coordinator directs tasks) | Low (decoupled via Dolt issue ledger) | High (stage $N+1$ depends on stage $N$) | None (independent parallel analysis) |
+| **Coupling Level** | Medium (central coordinator directs tasks) | Low (decoupled via Kata issue ledger) | High (stage $N+1$ depends on stage $N$) | None (independent parallel analysis) |
 | **Execution Flow** | Dynamic dispatch, phase-gated fan-out | Dependency-driven ready queue | Sequential linear or branch DAG | Single fan-out, fan-in synthesis |
-| **Coordination Medium** | Briefs on `/scion-volumes/scratchpad/projects/<slug>/briefs/` | `bd create/ready/update/close` + `/scion-volumes/scratchpad/` | Gate validation scripts + committed artifacts | Per-member reports on `/scion-volumes/scratchpad/projects/<slug>/` |
-| **Failure Recovery** | Coordinator restarts or replaces worker | Fresh agent claimed per rework bead | Pipeline stage re-runs previous step | Synthesizer identifies dissenting outlier |
+| **Coordination Medium** | Kata issue briefs for non-spec work | `kata create/ready/claim/close` + attachments or links | Gate validation scripts + committed artifacts | Per-member reports linked from issues |
+| **Failure Recovery** | Coordinator restarts or replaces worker | Fresh agent claimed per rework issue | Pipeline stage re-runs previous step | Synthesizer identifies dissenting outlier |
 | **Token Cost** | Moderate (orchestrator tracks state) | Low per worker (ephemeral task focus) | Moderate (context passed forward) | High (parallel independent runs) |
 | **Primary Use Cases** | Feature development, bug fixing, meta-teams | Large multi-agent systems, issue queues | Compilers, CI/CD, build-and-eval pipelines | Architecture reviews, security audits, panels |
 
 ### Selection Decision Tree
-1. **Is tasks work tracked in Dolt `bd` issues with parallel dependency graphs?**
-   - $\to$ Use **Beads / Gas-Town Convoy**.
+1. **Is work tracked in Kata issues with parallel dependency graphs?**
+   - $\to$ Use **Kata Convoy**.
 2. **Is work strictly sequential where each role refines the prior deliverable (e.g. Spec $\to$ Dev $\to$ Eval)?**
    - $\to$ Use **Staged Pipeline**.
 3. **Do multiple independent experts need to analyze the same artifact without anchoring bias?**
@@ -67,17 +67,17 @@ When designing a team, the orchestrator produces a `blueprint.md` file adhering 
 
 ## 1. Objective & Coordination Topology
 - **Goal:** <Clear mission statement>
-- **Selected Topology:** <Coordinator-Worker | Beads Convoy | Pipeline | Panel>
+- **Selected Topology:** <Coordinator-Worker | Kata Convoy | Pipeline | Panel>
 - **Rationale:** <Why this topology fits constraints>
 
 ## 2. Role Directory & Write Scope Matrix
 | Role Name | Template Path | Primary Responsibility | Owned Write Paths | Local Skills |
 |---|---|---|---|---|
-| `<role-lead>` | `.scion/templates/<role-lead>/` | Coordination, dispatch | bead descriptions | `topology-design` |
+| `<role-lead>` | `.scion/templates/<role-lead>/` | Coordination, dispatch | Kata issue bodies | `topology-design` |
 | `<role-worker>` | `.scion/templates/<role-worker>/` | Implementation | `src/<component>/*` | `<skill-name>` |
 
 ## 3. Communication & Handoff Graph
-- **Dispatch Pattern:** `Execute bead <task>: read /scion-volumes/scratchpad/projects/<slug>/briefs/<worker>.md`
+- **Dispatch Pattern:** `Execute Kata issue <task>` for non-spec work; follow the applicable workflow for spec work.
 - **Status Transitions:**
   - Lead: Dispatches $\to$ `sciontool status blocked`
   - Worker: Starts $\to$ Executes $\to$ Verifies artifact $\to$ `scion message agent:<lead>` $\to$ `sciontool status task_completed`
@@ -95,6 +95,6 @@ When designing a team, the orchestrator produces a `blueprint.md` file adhering 
 
 1. **Circular Wait Deadlock:** Role A waits for Role B while Role B waits for Role A. Always enforce a Directed Acyclic Graph (DAG) for blocking dependencies.
 2. **Daisy-Chained Chatter:** Unstructured message passing between peer workers without orchestrator mediation or ledger tracking. Causes hallucinated handoffs and lost state.
-3. **Inline Shell Brief Injection:** Multiline briefs in `scion start`/`scion message`. Write briefs to `/scion-volumes/scratchpad/projects/<slug>/briefs/<worker>.md` and pass the bead ID and filepath.
+3. **Inline Shell Brief Injection:** Multiline briefs in `scion start`/`scion message`. Put non-spec briefs on the issue and pass the Kata ref.
 4. **Ungated Fan-Out:** Starting 5+ parallel workers before verifying a single vertical slice. Always validate 1 worker path first.
 5. **Orphan Container Leakage:** Forgetting to clean up finished worker containers (`scion delete <name> --non-interactive --preserve-branch`) after verifying their outputs.

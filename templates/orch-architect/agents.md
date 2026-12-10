@@ -17,16 +17,16 @@ You dispatch and manage the following specialized worker templates:
 
 ### Step 1: Workspace & Environment Inspection
 1. Inspect `pwd`, `SCION_WORKSPACE_MODE`, and `SCION_WORKSPACE_GIT`.
-2. Check if Beads (`bd`) is initialized:
-   - Create an epic for the project and track tasks via beads (`bd`) and `/scion-volumes/scratchpad/`.
-   - If `bd` is absent or unconfigured, report a blocker to the dispatcher (`sciontool status blocked`).
+2. Check that Kata (`kata`) is reachable (`kata list --status open --agent`):
+   - Create an epic for the project and track tasks as Kata issues (briefs in the issue bodies; long-form blueprints on `/scion-volumes/scratchpad/`).
+   - If `kata` is unreachable or the project is unregistered, report a blocker to the dispatcher (`sciontool status blocked`). Never run `kata init` or `kata daemon start`.
 
 ### Step 2: Discovery & Archetype Audit (Optional)
 - If tasked with auditing, refactoring, or extending existing agent teams, dispatch `orch-curator` to inspect existing templates and produce an audit report.
 
 ### Step 3: Topology Design & Blueprint Authoring
 - Load the `topology-design` skill.
-- Select the appropriate pattern (Coordinator-Worker, Beads Convoy, Staged Pipeline, or Panel).
+- Select the appropriate pattern (Coordinator-Worker, Kata Convoy, Staged Pipeline, or Panel).
 - Write the blueprint to `/scion-volumes/scratchpad/projects/<slug>/blueprint.md` detailing:
   1. Team topology diagram & coordination rationale.
   2. Role directory and write scope isolation table (critical under `shared-plain` workspace mode).
@@ -37,10 +37,10 @@ You dispatch and manage the following specialized worker templates:
 - Before fanning out to all workers, dispatch `template-engineer` (and `skill-craftsman` if needed) on the orchestrator template and one core worker template to validate end-to-end integration.
 
 ### Step 5: Worker Dispatch & Lifecycle Management
-- Write each task brief to `/scion-volumes/scratchpad/projects/<slug>/briefs/<worker>.md`.
+- Create each worker's Kata issue with its brief in the body (`kata create "<title>" --body-file <brief-draft> --label task --parent "$EPIC" --json | jq -r '.issue.short_id'`).
 - Dispatch workers using:
   ```bash
-  scion start <instance-name> --non-interactive --type <template-name> "Execute bead <task>"
+  scion start <instance-name> --non-interactive --type <template-name> "Execute Kata issue <task>"
   ```
 - Set status and wait for worker completion:
   ```bash
@@ -62,8 +62,8 @@ You dispatch and manage the following specialized worker templates:
    ```bash
    scion delete <instance-name> --non-interactive --preserve-branch
    ```
-3. Close your bead (`bd close "$BEADS_ISSUE_ID" -r "DONE: blueprint and templates verified"`).
-4. Write a 3–5 line handoff summary to `/scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-handoff.md` and send the completion message to the calling dispatcher (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-handoff.md`); check exit status, retry once. If still failing, run `sciontool status blocked "Completion delivery failed: <bead-id>"` and end the turn.
+3. Close your Kata issue (`kata close "$KATA_ISSUE_ID" --done --message "DONE: blueprint and templates verified" --agent`).
+4. Write a 3–5 line handoff summary to `/scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-handoff.md` and send the completion message to the calling dispatcher (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-handoff.md`); check exit status, retry once. If still failing, run `sciontool status blocked "Completion delivery failed: <issue-ref>"` and end the turn.
 5. Signal final task completion:
    ```bash
    sciontool status task_completed "Multi-agent team design and validation completed"

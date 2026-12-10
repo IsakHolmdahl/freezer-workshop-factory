@@ -2,7 +2,7 @@
 """Check that the AI Software Factory is installed and running, and say how to fix what is not.
 
 Covers prerequisites, configuration files, MLflow (+ the model provider key and the
-small/medium/large gateway endpoints), the Dolt database used by Beads,
+small/medium/large gateway endpoints), the Kata issue tracker,
 and Scion (CLI, Hub, Runtime Broker, matching versions, harness images).
 
     python3 scripts/doctor.py            # all checks, including one tiny model call per endpoint
@@ -134,18 +134,10 @@ def check_config(values):
         results.append(Result(OK, "agent gateway configured", f"{fe.gateway_url(cfg)} ({fe.gateway_type(cfg)})"))
     except ValueError as error:
         results.append(Result(FAIL, "agent gateway configured", str(error), ["set agent_gateway.url in asf.local.yaml"]))
-    volume = core_stack(cfg).volume("dolt-data")
-    for key in ("DOLT_DB_PASSWORD", "DOLT_ROOT_PASSWORD"):
-        if fe.DOLT_PASSWORD_RE.match(values.get(key, "")):
-            results.append(Result(OK, f"{key} set in .env.secrets"))
-        elif volume:
-            # The database was created with the compose default and keeps it; nothing to fix
-            # without recreating it. Dolt only listens on 127.0.0.1.
-            results.append(Result(OK, f"{key}", f"compose default (database {volume} was created with it; "
-                                  "only reachable on 127.0.0.1). New password: ./cleanup.py (stack), then ./setup.py"))
-        else:
-            results.append(Result(WARN, f"{key} set in .env.secrets", "missing; ./setup.py generates it",
-                                  ["./setup.py (before the first Dolt start)"]))
+    token_ok = not fe.is_placeholder(values.get("KATA_AUTH_TOKEN"))
+    results.append(Result(OK if token_ok else WARN, "KATA_AUTH_TOKEN set in .env.secrets",
+                          "" if token_ok else "missing; ./setup.py generates it",
+                          [] if token_ok else ["./setup.py --only configuration"]))
     email = values.get("SCION_ADMIN_EMAIL")
     results.append(Result(OK if not fe.is_placeholder(email) else WARN, "SCION_ADMIN_EMAIL set",
                           email or "", [] if not fe.is_placeholder(email) else
@@ -176,9 +168,8 @@ def check_services(values):
         state, health = item.get("State"), item.get("Health") or "no healthcheck"
         ok = state == "running" and health in ("healthy", "no healthcheck")
         fix = [] if ok else [_compose_hint("logs", "--tail", "50", name), _compose_hint("up", "-d", name)]
-        if name == "dolt" and not ok:
-            fix.append("Dolt keeps its data in the dolt-data volume: never run `docker compose down -v`. "
-                       "See dolt/README.md")
+        if name == "kata" and not ok:
+            fix.append("Kata keeps its data in the kata-data volume: never run `docker compose down -v`.")
         results.append(Result(OK if ok else FAIL, f"service {name} running", f"{state}, {health}", fix))
     return results, services
 
@@ -250,11 +241,15 @@ def copilot_device_code(since=None):
     return codes[-1] if codes else None
 
 
-def check_dolt(values):
-    health = fe.run(core_stack(fe.config()).argv("exec", "-T", "dolt", "python3", "/opt/dolt/dolt.py", "health"), timeout=30)
-    ok = health.returncode == 0
-    return [Result(OK if ok else FAIL, "Dolt (Beads database) answers", (health.stdout + health.stderr).strip()[:200],
-                   [] if ok else ["docker compose logs --tail 50 dolt", "see dolt/README.md (Setup)"])]
+def check_kata(values):
+    url = fe.kata_url()
+    try:
+        response = requests.get(f"{url}/api/v1/health", timeout=5)
+        ok, detail = response.ok, f"{url} HTTP {response.status_code}"
+    except requests.RequestException as error:
+        ok, detail = False, f"{url}: {error}"[:200]
+    return [Result(OK if ok else FAIL, "Kata issue tracker answers", detail,
+                   [] if ok else [_compose_hint("logs", "--tail", "50", "kata"), _compose_hint("up", "-d", "kata")])]
 
 
 # --- scion -----------------------------------------------------------------
@@ -441,10 +436,10 @@ def check_scion(values, services):
         out = fe.run(["scion", "--non-interactive", "hub", "env", "get", "--scope", "hub", key]).stdout
         ok = key in out and expected in out and "as-needed" not in out
         results.append(Result(OK if ok else FAIL, f"Agents get {key} (always)", expected, [] if ok else fix))
-    dolt_url = fe.run(["scion", "--non-interactive", "hub", "env", "get", "--scope", "hub", "DOLT_URL"])
-    ok = dolt_url.returncode == 0 and "mysql://" in dolt_url.stdout
-    results.append(Result(OK if ok else FAIL, "Hub knows the Beads database (DOLT_URL)",
-                          "" if ok else (dolt_url.stderr or dolt_url.stdout).strip()[:200],
+    kata_url = fe.run(["scion", "--non-interactive", "hub", "env", "get", "--scope", "hub", "KATA_SERVER"])
+    ok = kata_url.returncode == 0 and fe.kata_url() in kata_url.stdout and "as-needed" not in kata_url.stdout
+    results.append(Result(OK if ok else FAIL, "Agents get the Kata server URL (KATA_SERVER, always)",
+                          "" if ok else (kata_url.stderr or kata_url.stdout).strip()[:200],
                           [] if ok else ["./setup.py  (tick: Publish roles, skills and Hub settings)"]))
     return results
 
@@ -561,9 +556,9 @@ def check_images():
                        ("asf-opencode:latest", "python3 scripts/sync-factory.py --skip-skills --skip-templates")):
         ok = fe.run(["docker", "image", "inspect", image]).returncode == 0
         results.append(Result(OK if ok else FAIL, f"image {image}", "" if ok else "missing", [] if ok else [fix]))
-    bd = fe.which("bd")
-    results.append(Result(OK if bd else WARN, "bd (Beads CLI) on PATH, optional for humans", bd or "not found",
-                          [] if bd else ["https://github.com/steveyegge/beads#installation"]))
+    kata = fe.which("kata")
+    results.append(Result(OK if kata else WARN, "kata (Kata CLI) on PATH, optional for humans", kata or "not found",
+                          [] if kata else ["https://github.com/kenn-io/kata/releases"]))
     return results
 
 
@@ -583,7 +578,7 @@ def all_checks(quick=False):
     services_results, services = check_services(values)
     yield "Services", services_results
     yield "Agent gateway", check_gateway(values, quick)
-    yield "Beads database", check_dolt(values)
+    yield "Kata issue tracker", check_kata(values)
     yield "Scion", check_git_config() + check_scion_settings(values) + check_scion(values, services)
     yield "Broker alignment", check_broker_alignment()
     yield "Images and tools", check_images()

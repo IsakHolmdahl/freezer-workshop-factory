@@ -1,4 +1,4 @@
-"""Start the core services (MLflow, Dolt, telemetry) with compose.yaml, then wait until healthy.
+"""Start the core services (MLflow, Kata, telemetry) with compose.yaml, then wait until healthy.
 
 The Scion Hub is not started here (scion_start does that). Core services run in every
 deployment, so this step does not depend on the adapter. Idempotent: when all core
@@ -24,7 +24,7 @@ def run(ctx: Context, **options) -> StepResult:
     build = options.get("build", True)
     if ctx.dry_run:
         start_core(ctx.cfg, build=build, dry_run=True, log=ctx.log)
-        return StepResult("dry-run", "services: would start MLflow, Dolt and telemetry")
+        return StepResult("dry-run", "services: would start MLflow, Kata and telemetry")
     if not options.get("force") and core_healthy(ctx.cfg):
         return StepResult("skipped", "core services already running and healthy")
     start_core(ctx.cfg, build=build, log=ctx.log)

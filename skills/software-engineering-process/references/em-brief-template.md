@@ -1,8 +1,8 @@
 # Engineering Manager (EM) Brief Template
 
 Use this template when briefing an EM agent for multi-phase implementation. The dedicated
-issue owner fills in the placeholders and hands this to the EM as its brief (in the task
-bead or at `/scion-volumes/scratchpad/projects/<project-slug>/briefs/<em-agent>.md`).
+issue owner fills in the placeholders in the Kata issue body and dispatches the EM with
+the issue ref. Attach or link the detailed plan under **Further reading**.
 
 ---
 
@@ -46,25 +46,23 @@ Do NOT route design questions through the issue owner.
 
 ### Agent Naming Convention
 
-Name worker agents with their bead ID, topic, and role:
-- Format: `<bead-id>-<short-topic>-<role>` (or `<project-slug>-<role>-<variant>`)
+Name worker agents with their Kata issue ref, topic, and role:
+- Format: `<issue-ref>-<short-topic>-<role>`
 - Examples: `sf-4a2-auth-developer`, `sf-4a2-auth-code-reviewer`
 
 ### Implementation Plan
 
-<!-- Issue owner fills this in: paste the architect's phased plan here -->
+<!-- Issue owner summarizes the phases and acceptance criteria here; link the full plan below. -->
 
-### Design Doc Location
+### Further Reading
 
-<!-- Issue owner fills this in -->
-- Shared scratchpad: `/scion-volumes/scratchpad/projects/<project-slug>/<design-doc>.md`
+<!-- Issue owner adds the plan/design attachment names or links. -->
 
 ### Key Locations
 
-- Beads task tracker: `bd show <epic>`, `bd list --parent <epic>`
+- Kata task tracker: `kata show <epic> --agent`, `kata list --status open --agent`
 - Common scratchpad: `/scion-volumes/scratchpad/`
 - Project folder: `/scion-volumes/scratchpad/projects/<project-slug>/`
-- Briefs: `/scion-volumes/scratchpad/projects/<project-slug>/briefs/`
 
 ### Communication
 

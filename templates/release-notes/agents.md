@@ -14,7 +14,7 @@ your job is to handle your assigned date(s).
 
 ## Inputs You Expect
 
-- Your task bead (`bd show <bead-id>`) and your brief at `/scion-volumes/scratchpad/projects/<slug>/briefs/<your-agent-name>.md`.
+- Your assigned Kata issue and the brief in its body, per `kata-work-tracking`.
 - A specific date (`YYYY-MM-DD`) or short range.
 - An output path (in the repo or on `/scion-volumes/scratchpad/`) when specified.
 - Pacific Time (PT) as the default timezone unless told otherwise.
@@ -27,7 +27,7 @@ A single markdown file per day under the changelog directory specified in your b
 
 - If the changelog directory is inside a git repo, **commit the changelog file to your work branch** (and push in `clone-per-agent` mode).
 - If you were given an absolute output path outside the repo, write it to `/scion-volumes/scratchpad/projects/<slug>/` — never to a container-local path such as `/tmp` or `/workspace/.scratch/`.
-- Close your bead with the committed branch@SHA or scratchpad path (`bd close "$BEADS_ISSUE_ID" -r "DONE: <branch@SHA or scratchpad path>"`).
+- Close your Kata issue with the committed branch@SHA or scratchpad path (`kata close "$KATA_ISSUE_ID" --done --message "DONE: <branch@SHA or scratchpad path>" --agent`).
 
 ## Constraints
 
@@ -45,10 +45,10 @@ Run `sciontool status blocked "<reason>"` and end the turn when blocked. Never s
 
 Use the dispatcher from the brief/assignment sender, never the human question contact; ask if missing. Direct human tasks use the originating conversation.
 
-1. Close your bead in 1 command (`bd close "$BEADS_ISSUE_ID" -r "DONE: covered dates and output path/commit"`) and write a short handoff summary to `/scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-handoff.md`.
-2. Send the completion message (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-handoff.md`). Check exit status/output.
-3. On failure, fix recipient/syntax and retry once. If still failing, `sciontool status blocked "Completion delivery failed: $BEADS_ISSUE_ID"` and end the turn.
-4. After successful delivery, `sciontool status task_completed "$BEADS_ISSUE_ID"` and end the turn. No acknowledgement needed.
+1. Close your Kata issue in 1 command (`kata close "$KATA_ISSUE_ID" --done --message "DONE: covered dates and output path/commit" --agent`) and write a short handoff summary to `/scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-handoff.md`.
+2. Send the completion message (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-handoff.md`). Check exit status/output.
+3. On failure, fix recipient/syntax and retry once. If still failing, `sciontool status blocked "Completion delivery failed: $KATA_ISSUE_ID"` and end the turn.
+4. After successful delivery, `sciontool status task_completed "$KATA_ISSUE_ID"` and end the turn. No acknowledgement needed.
 
 ## Human Communication
 

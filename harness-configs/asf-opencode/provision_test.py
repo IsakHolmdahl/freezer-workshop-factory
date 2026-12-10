@@ -156,9 +156,9 @@ class ProvisionTest(unittest.TestCase):
         self.assertNotIn("agent", config)
 
     def test_instructions_go_to_global_agents_md_without_the_system_prompt(self):
-        self.run_provision(system_prompt="You coordinate.", instructions="Use bd for work records.")
+        self.run_provision(system_prompt="You coordinate.", instructions="Use kata for work records.")
         text = (self.home / ".config/opencode/AGENTS.md").read_text()
-        self.assertIn("Use bd for work records.", text)
+        self.assertIn("Use kata for work records.", text)
         self.assertNotIn("You coordinate.", text)
 
     def test_mcp_translation(self):

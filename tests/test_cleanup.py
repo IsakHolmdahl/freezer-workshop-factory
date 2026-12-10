@@ -106,20 +106,20 @@ def test_plan_without_docker_lists_only_files(isolated_paths):
 
 def test_plan_with_docker_orders_containers_volumes_then_network_and_marks_volumes_destructive(
         isolated_paths, monkeypatch):
-    stack = FakeStack([{"Name": "asf-dolt-1", "Service": "dolt"}])
+    stack = FakeStack([{"Name": "asf-kata-1", "Service": "kata"}])
     monkeypatch.setattr(cleanup, "core_project", lambda: stack)
     volumes = [Resource("volume", name, True, lambda: CommandResult([], 0))
-               for name in ("asf_dolt-data", "asf_pgdata")]
+               for name in ("asf_kata-data", "asf_pgdata")]
     monkeypatch.setattr(cleanup, "core_volumes", lambda project: volumes)
     parts = cleanup.plan({}, has_docker=True)
     assert [p.key for p in parts] == ["stack", "volumes"]
     volumes = parts[-1]
-    assert volumes.destructive and volumes.items == ["asf_dolt-data", "asf_pgdata"]
-    assert parts[0].items == ["asf-dolt-1"]
+    assert volumes.destructive and volumes.items == ["asf_kata-data", "asf_pgdata"]
+    assert parts[0].items == ["asf-kata-1"]
 
 
 def test_stack_removal_runs_compose_down_without_volumes(isolated_paths, monkeypatch):
-    stack = FakeStack([{"Name": "asf-dolt-1", "Service": "dolt"}])
+    stack = FakeStack([{"Name": "asf-kata-1", "Service": "kata"}])
     monkeypatch.setattr(cleanup, "core_project", lambda: stack)
     monkeypatch.setattr(cleanup, "core_volumes", lambda project: [])
     (stack_part,) = [p for p in cleanup.plan({}, has_docker=True) if p.key == "stack"]

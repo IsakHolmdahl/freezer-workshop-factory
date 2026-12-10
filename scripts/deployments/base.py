@@ -49,7 +49,7 @@ class Endpoints:
     hub_agent: str                    # URL agents and brokers use
     broker: str | None
     mlflow: str
-    dolt: str
+    kata: str
 
 
 @dataclass

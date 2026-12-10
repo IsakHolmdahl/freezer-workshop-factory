@@ -58,11 +58,11 @@ test('payload is a cumulative monotonic sum with agent identity on the resource'
   const state = createCompactionState(1_000);
   observe(state, compactionPart('s1', true));
   observe(state, compacted('s1'));
-  const payload = otlpPayload(state, { SCION_AGENT_SLUG: 'bd-1-api-developer', SCION_PROJECT_ID: 'p' }, 2_000);
+  const payload = otlpPayload(state, { SCION_AGENT_SLUG: 'abc4-api-developer', SCION_PROJECT_ID: 'p' }, 2_000);
   const [rm] = payload.resourceMetrics;
   assert.deepEqual(rm.resource.attributes, [
     { key: 'service.name', value: { stringValue: 'asf-opencode' } },
-    { key: 'scion.agent.slug', value: { stringValue: 'bd-1-api-developer' } },
+    { key: 'scion.agent.slug', value: { stringValue: 'abc4-api-developer' } },
     { key: 'scion.project.id', value: { stringValue: 'p' } },
   ]);
   const [metric] = rm.scopeMetrics[0].metrics;

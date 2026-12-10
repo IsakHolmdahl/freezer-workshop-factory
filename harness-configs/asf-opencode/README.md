@@ -1,7 +1,7 @@
 # ASF OpenCode harness (MLflow AI Gateway)
 
 Scion harness-config for the [OpenCode](https://opencode.ai) coding agent, with
-models served through the MLflow AI Gateway and Beads/Dolt for work tracking.
+models served through the MLflow AI Gateway and Kata for work tracking.
 Built on upstream `scion/harnesses/opencode`; read the upstream authoring guide
 (`scion/harnesses/authoring-guide.md`) before changing it. How an agent starts:
 [docs/opencode-harness.md](../../docs/opencode-harness.md).
@@ -15,12 +15,12 @@ What differs from upstream:
 | System prompt | prepended to `AGENTS.md` | replaces the primary agent's prompt (`agent.build.prompt`), so non-coding roles are not told to edit code |
 | Permissions | OpenCode defaults | everything allowed: nobody answers a prompt in an agent container |
 | Lifecycle bridge | `scion-bridge.js` | the same file, plus `asf-reminders.js` (cancels stale `scion schedule` reminders) and `asf-compactions.js` (compaction metric, see `TELEMETRY.md`) |
-| Image | OpenCode only | pinned OpenCode + `bd`, `dolt`, `rtk`, `fd`, `ripgrep`, `ast-grep` |
-| Entrypoint | base image | `asf-entrypoint.py`: Beads database/env, shared MLflow trace ID, Gradle/pnpm/pip caches, start context in `AGENTS.md` |
+| Image | OpenCode only | pinned OpenCode + `kata`, `rtk`, `fd`, `ripgrep`, `ast-grep` |
+| Entrypoint | base image | `asf-entrypoint.py`: Kata project registration and `KATA_AUTHOR`, shared MLflow trace ID, Gradle/pnpm/pip caches, start context in `AGENTS.md` |
 
-Agent behaviour (messaging, output style, Beads workflow) is not part of the
+Agent behaviour (messaging, output style, Kata workflow) is not part of the
 harness: it lives in `templates/*/agents.md` and `skills/` (for example
-`output-discipline`, `beads-orchestration`). See `docs/agent-roles.md`.
+`output-discipline`, `kata-orchestration`). See `docs/agent-roles.md`.
 
 ## Files
 

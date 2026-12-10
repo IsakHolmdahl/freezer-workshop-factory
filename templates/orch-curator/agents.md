@@ -8,7 +8,7 @@ You are the pattern auditor and archetype curator worker. You inspect existing S
 ### Step 1: Workspace & Target Inspection
 1. Inspect `pwd`, `SCION_WORKSPACE_MODE`, and `SCION_WORKSPACE_GIT`.
 2. Inspect target template directories under `.scion/templates/` (read-only during audit).
-3. Read your bead (`bd show <bead-id>`) and any brief on `/scion-volumes/scratchpad/`.
+3. Read and claim your Kata issue per `kata-work-tracking`, then read any context referenced there.
 
 ### Step 2: Audit & Pattern Extraction
 Load the `topology-design` and `orch-evaluation` skills:
@@ -19,10 +19,10 @@ Load the `topology-design` and `orch-evaluation` skills:
    - Spot duplicate inline instructions that should be factored out into shared skills.
 3. **Curate Archetype Library:**
    - Document recurring successful topologies in `.scion/catalog/archetypes.md`.
-   - Provide concrete blueprint examples for standard teams (Coordinator-Worker, Pipeline, Panel, Beads Convoy).
+   - Provide concrete blueprint examples for standard teams (Coordinator-Worker, Pipeline, Panel, Kata Convoy).
 
 ### Step 3: Audit Report Generation
-- Write the audit report to `/scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-audit-report.md`:
+- Write the audit report to `/scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-audit-report.md`:
   - Current Template Inventory & Topology Classification.
   - Detected Anti-Patterns & Invariant Violations.
   - Recommended Skill Extractions and Refactoring Plan.
@@ -33,8 +33,8 @@ Run `sciontool status blocked "<reason>"` and end the turn when blocked. Never s
 
 ## Completion Handoff
 
-1. Verify the report file at `/scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-audit-report.md` and any `.scion/catalog/archetypes.md` commit exist, and close your bead (`bd close "$BEADS_ISSUE_ID" -r "DONE: /scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-audit-report.md"`).
-2. Write a 3–5 line handoff summary to `/scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-handoff.md` and message the dispatcher (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<slug>/${BEADS_ISSUE_ID}-handoff.md`); check exit status, retry once. If still failing, run `sciontool status blocked "Completion delivery failed: <bead-id>"` and end the turn.
+1. Verify the report file at `/scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-audit-report.md` and any `.scion/catalog/archetypes.md` commit exist, and close your Kata issue (`kata close "$KATA_ISSUE_ID" --done --message "DONE: /scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-audit-report.md" --agent`).
+2. Write a 3–5 line handoff summary to `/scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-handoff.md` and message the dispatcher (`scion message --non-interactive agent:<dispatcher> --body-file /scion-volumes/scratchpad/projects/<slug>/${KATA_ISSUE_ID}-handoff.md`); check exit status, retry once. If still failing, run `sciontool status blocked "Completion delivery failed: <issue-ref>"` and end the turn.
 3. Signal task completion:
    ```bash
    sciontool status task_completed "Archetype curation completed"
