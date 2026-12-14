@@ -17,7 +17,8 @@ class LocalAdapter(Adapter):
         status = self.status()
         if status.running:
             return status
-        result = self._run(["scion", "server", "start"], mutating=True, timeout=120)
+        # Without DOCKER_DEFAULT_PLATFORM: the broker starts agent containers for the native platform.
+        result = self._run(["scion", "server", "start"], mutating=True, timeout=120, env=fe.native_env())
         if not result.ok:
             detail = "\n".join(text.strip() for text in (result.stdout, result.stderr) if text.strip())
             message = "`scion server start` failed" + ("\n" + detail if detail else "")

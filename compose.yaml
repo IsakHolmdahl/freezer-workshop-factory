@@ -14,6 +14,9 @@ services:
     build:
       context: ./dolt
       dockerfile: Dockerfile.dolt
+    # dolt sql-server would be PID 1 and never reaps: dolt clients orphaned by timed-out
+    # healthchecks pile up as zombies until the container's pids limit stops all clients.
+    init: true
     env_file:
       - path: .env
         required: false
@@ -53,6 +56,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   storage:
     image: rustfs/rustfs:1.0.0-alpha.83
@@ -165,6 +169,7 @@ services:
           --backend-store-uri "${MLFLOW_BACKEND_STORE_URI:-postgresql://${POSTGRES_USER:-mlflow}:${POSTGRES_PASSWORD:-mlflow}@postgres:${PGPORT:-5432}/${POSTGRES_DB:-mlflow}}" \
           --artifacts-destination "${MLFLOW_ARTIFACTS_DESTINATION:-s3://${S3_BUCKET:-mlflow}}" \
           --serve-artifacts \
+          --workers "${MLFLOW_WORKERS:-4}" \
           --host "${MLFLOW_HOST:-0.0.0.0}" \
           --port "${MLFLOW_PORT:-5001}"
     ports:
@@ -174,12 +179,14 @@ services:
         [
           "CMD",
           "python",
+          "-S", # skip sitecustomize (PYTHONPATH bootstrap imports LiteLLM: >5s on small machines)
           "-c",
           "import urllib.request; urllib.request.urlopen('http://localhost:${MLFLOW_PORT:-5001}/health')",
         ]
       interval: 10s
       timeout: 5s
       retries: 30
+    restart: unless-stopped
 
 networks:
   default:

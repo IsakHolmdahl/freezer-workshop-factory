@@ -49,10 +49,11 @@ def main():
     core_tags = ["-t", f"{prefix}/scion-core-base:{args.tag}", "-t", core_image] if prefix else ["-t", core_image]
     base_tags = ["-t", f"{prefix}/scion-base:{args.tag}", "-t", base_image] if prefix else ["-t", base_image]
 
-    run(["docker", "build", *([] if args.no_pull else ["--pull"]),
+    platform = ["--platform", native] if (native := fe.native_platform()) else []
+    run(["docker", "build", *platform, *([] if args.no_pull else ["--pull"]),
          "--build-arg", f"GIT_COMMIT={commit}", *core_tags,
          "-f", str(build / "core-base" / "Dockerfile"), str(build)])
-    run(["docker", "build", "--build-arg", f"BASE_IMAGE={core_image}",
+    run(["docker", "build", *platform, "--build-arg", f"BASE_IMAGE={core_image}",
          "--build-arg", f"GIT_COMMIT={commit}", *base_tags,
          "-f", str(build / "scion-base" / "Dockerfile"), str(args.scion_dir)])
     print(f"Done. Use: build-harness.py --base-image {base_image}")

@@ -1,5 +1,15 @@
 # Agent Instructions
 
+## GitHub account
+
+Use the `IsakHolmdahl` GitHub account for all GitHub operations in this repository.
+For `gh` commands, select its stored token explicitly so the active account for
+other repositories stays unchanged:
+
+```sh
+GH_TOKEN="$(gh auth token --hostname github.com --user IsakHolmdahl)" gh <command>
+```
+
 ## Know the project first
 
 Read `docs/project.md` before changing anything: what ASF is, the layout, where to

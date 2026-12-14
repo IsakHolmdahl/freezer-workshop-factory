@@ -132,7 +132,8 @@ The coordinator is the root at every size. Sizing is how many layers hang beneat
 > feature to one `developer`.
 
 - **Small units:** Tasks target ~≤200 changed lines, one concern; developers make small
-  atomic commits, reviewers reject oversized diffs as "split needed".
+  atomic commits. This is a planning guideline for whoever creates the tasks: reviewers do
+  not reject a change for its size, and a finished change is never split afterwards.
 - **Mandatory Feature Team:** Never delegate an entire feature implementation to a single
   `developer`. Split features into multiple parallelizable beads across a team of agents
   (e.g., separate `developer` agents for distinct slices/components/tests, `architect` for
@@ -187,36 +188,43 @@ Run per **pull request or per developer** — not across the whole branch at onc
 whole-branch review is sometimes warranted, but never as a replacement for the per-unit
 cycle.
 
-Each round: review → fixes → **new reviewer**. Repeat until a review comes back clean.
+Each round: review → fixes → **re-review by a new reviewer**, scoped to the previous
+findings and the new commits (`code-review` → **Re-reviews**). A review is clean when it has
+no open **Critical** or **Required** finding; **Follow-up** findings never hold a merge.
 
 ### Fresh reviewers and single-use workers
 
 - **Reviewer is always replaced across rounds:** Sheds context. Avoids anchoring on its own
   prior review; attention decays across long reviews. A reviewer re-reading its own review
-  commonly misses items it raised itself.
+  commonly misses items it raised itself. Give the new reviewer the previous review's report
+  path and reviewed SHA so it re-reviews instead of starting over.
 - **When a worker finishes its task:** Verify its durable artifact (for a developer:
   `git log -1 <branch>` matches the commit SHA in its handoff; for others: the report in the
   bead or on `/scion-volumes/scratchpad/`), then remove the worker container keeping the
   branch (`scion delete <worker> --non-interactive --preserve-branch`; plain `scion delete`
   removes the branch and its commits).
-- **On `REQUEST CHANGES` or QA failure:** Create a `Fix:` bead (`-l rework`) and start a
-  fresh developer on the work branch with the review findings, then a fresh `code-reviewer`
-  for the re-review.
+- **On `REQUEST CHANGES` or QA failure:** Create a `Fix:` bead (`-l rework`) listing only
+  the **Critical** and **Required** findings. The first fix round goes back to the **same
+  developer** if it is still running (message it the review path; it already holds the
+  context). Otherwise, and for the second round, start a fresh developer on the work branch.
+  Then a fresh `code-reviewer` re-reviews.
+- **Integrate early:** merge each approved change into the integration branch right away and
+  run the full tests and the acceptance suite there. Acceptance on the integration branch is
+  the definition of done; per-change reviews do not replace it. A red integration run is a
+  **Required** finding against the change that turned it red.
 
-**Cap: 3–6 rounds** (3-strike cap `fix3` per task in `beads-orchestration`, up to 6 rounds
-for multi-phase reviews), then escalate. Hitting the cap regularly means something upstream
-is broken.
+**Cap: 2 fix rounds per task** (`fix2` in `beads-orchestration`). If blocking findings are
+still open after the second re-review, stop that task: mark it blocked and escalate. The
+cap ends the loop; it **never turns a blocking finding into an accepted one**. Nothing merges
+with an open Critical or Required finding, a failing test, or failing acceptance.
 
-To escalate, hand your supervisor the round history, the unresolved findings,
-what was already tried, and a recommended next action. **Do not open another round
-without a decision.**
+To escalate, hand your supervisor the round history, the unresolved findings, what was
+already tried, and a recommended next action — re-scope the task, change the design with
+the architect, or ask a human. **Do not open another round without a decision.**
 
-**Non-blocking is not optional.** It means "will not block the merge review." It does not
-mean "skip it before shipping."
-
-Every finding ends in **resolved** or **explicitly declined as not required**. Postponing an
-accepted finding needs a human decision and a tracked follow-up bead — a reason written in
-the review is not a disposition.
+**Follow-ups never block.** After each review, file its **Follow-up** findings as one bead
+(`-l follow-up --parent <epic>`), not as a fix round. They are triaged once the feature
+passes acceptance: done in a final round, or left in the backlog by the issue owner.
 
 ---
 

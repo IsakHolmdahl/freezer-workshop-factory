@@ -59,13 +59,14 @@ Re-read `bd list --parent <epic>`, `scion list --non-interactive`, and your `<ag
 
 - **Reconcile active work via `bd list --status=in_progress` and `scion list --non-interactive`:** Workers claim their bead on start (`status=in_progress`, `assignee=<worker-name>`) and close it on completion (`bd close <id> -r "..."`).
 - **Never reuse a worker; remove it once its artifact is handed off:** Remove a worker only after its artifact is verified (developer: `git log -1 --oneline <branch>` matches the SHA in its handoff; others: the report file on `/scion-volumes/scratchpad/` exists and is non-empty), using `scion delete <worker> --non-interactive --preserve-branch`. Plain `scion delete` deletes the agent's git branch and commits!
-- **Rework (`-l rework`):** Never reuse a developer. Create a `Fix:` bead (`bd create "Fix: ..." -t bug --parent "$EPIC" --deps discovered-from:<task> -l rework -l friction --silent`), write the fix brief to `/scion-volumes/scratchpad/projects/<slug>/briefs/`, and start a fresh `<fix-bead-id>-<short-topic>-fix<N>-developer` on `--branch work/<bead-id>-<short-topic>`.
+- **Rework (`-l rework`):** Create a `Fix:` bead (`bd create "Fix: ..." -t bug --parent "$EPIC" --deps discovered-from:<task> -l rework -l friction --silent`) with only the Critical/Required findings, and write the fix brief to `/scion-volumes/scratchpad/projects/<slug>/briefs/`. Round 1 goes to the **original developer** (`scion message` if it is running, `scion resume <agent> "<fix prompt>"` if it stopped — resume keeps its session). Round 2, or if resume fails: start a fresh `<fix-bead-id>-<short-topic>-fix<N>-developer` on `--branch work/<bead-id>-<short-topic>`.
+- **Follow-ups (`-l follow-up`):** Non-blocking review findings go into one follow-up bead per review (`--parent "$EPIC"`), never into a fix round.
 - **Failed/stalled worker (`-l agent-failed`):** First check with `scion look <worker>` and try `scion message <worker> "continue"` for transient stalls. If the container crashed or cannot recover, delete it (`scion delete --preserve-branch`) and reopen in one call:
   `bd update <task> -s open --assignee "" -l agent-failed -l friction --append-notes "ATTEMPT_FAILED: <reason>"`
 - **Any build/test/tool/coordination snag (`-l friction`):** Whenever a worker or dispatcher hits a build, test, environment, or handoff snag (even if worked around), ensure the bead is labeled `-l friction` (`bd update <id> --add-label friction --append-notes "FRICTION: <cause and fix>"`).
 - **Human interjection (`-l user-interjection`):** Whenever the user steps in to fix, unblock, or redirect an agent, record it immediately on the epic or active task bead:
   `bd update <id> -l user-interjection -l friction --append-notes "USER_INTERJECTION: <what the user fixed>"`
-- **3-strike flow-around:** After `fix3`, mark `-s blocked`, file a `-p 0 --parent "$EPIC" -l escalation -l friction` bead, and continue all non-dependent tasks in the epic.
+- **2-round flow-around:** After `fix2` (two fix rounds with blocking findings still open), mark `-s blocked`, file a `-p 0 --parent "$EPIC" -l escalation -l friction` bead, and continue all non-dependent tasks in the epic.
 - **Mandatory End-of-Epic Curator Gate (Run before `task_completed`):**
   Before closing the epic or signaling `task_completed`, **always** run:
   ```bash
@@ -86,7 +87,7 @@ Re-read `bd list --parent <epic>`, `scion list --non-interactive`, and your `<ag
 - **Feature (ALWAYS a multi-agent team, NEVER a single developer):** `epic` + `feature/<ticket-id>-<short-summary>` branch → `architect`/`investigator` (if design/discovery needed) → split into multiple disjoint-path task beads with briefs on `/scion-volumes/scratchpad/` → parallel `developer` waves + `test-engineer` / `doc-writer` (with Markdown feature documentation in `documentation/` or `docs/`, or create `.docs/` if neither exists) → `code-reviewer` + `qa-tester` → friction check & `backlog-curator` if triggered.
 - **Mandatory Feature Documentation:** Every feature implementation must produce Markdown documentation (`*.md`) explaining the feature in the repository's existing `documentation/` or `docs/` directory — or, if neither folder exists, create `.docs/` (e.g., `.docs/<feature>.md`) and commit it to the branch.
 - **Investigation:** parallel read-only `investigator` tasks → findings written to `/scion-volumes/scratchpad/projects/<slug>/` → synthesis on the scratchpad and epic close reason.
-- **Migration:** `epic` + 1 task bead per module/package → parallel `developer` wave (3-strike flow-around) → per-unit review → friction check.
+- **Migration:** `epic` + 1 task bead per module/package → parallel `developer` wave (2-round flow-around) → per-unit review → friction check.
 - **Cross-Project:** Target only user-named or `CONNECTED_PROJECTS` / `$ASF_PEER_PROJECTS` repos (`cross-project-delegation`).
 - **`SCION_WORKSPACE_MODE`:** `shared-plain` (1 author or disjoint paths, local), `worktree-per-agent` (parallel `--branch`, local merge), `clone-per-agent` (`git push origin <branch>` + PR, or git bundle on `/scion-volumes/scratchpad/` if token is missing).
 

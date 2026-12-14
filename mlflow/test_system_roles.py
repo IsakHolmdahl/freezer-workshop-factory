@@ -39,5 +39,29 @@ class CopilotSystemRoleTests(unittest.TestCase):
                 self.assertEqual(request["model"], model)
 
 
+class ReasoningEffortDefaultTests(unittest.TestCase):
+    def test_endpoint_default_applies_only_when_agent_sends_none(self):
+        import os
+        from unittest import mock
+
+        import sitecustomize
+
+        env = {"MLFLOW_ENDPOINT_MEDIUM": "claude-sonnet-5-5:0.5,gpt-6.1-terra:0.5",
+               "MLFLOW_REASONING_EFFORT_MEDIUM": "low", "MLFLOW_REASONING_EFFORT_SMALL": ""}
+        with mock.patch.dict(os.environ, env, clear=True):
+            efforts = sitecustomize._default_efforts()
+        self.assertEqual(efforts, {"claude-sonnet-5-5": "low", "gpt-6.1-terra": "low"})
+
+        adapter = GithubCopilotConfig()
+        with mock.patch.object(sitecustomize, "_DEFAULT_EFFORTS", efforts):
+            for model in ("claude-sonnet-5-5", "github_copilot/gpt-6.1-terra"):
+                with self.subTest(model=model):
+                    mapped = adapter.map_openai_params({}, {}, model, False)
+                    self.assertEqual(mapped.get("reasoning_effort"), "low")
+            mapped = adapter.map_openai_params({"reasoning_effort": "high"}, {}, "claude-sonnet-5-5", False)
+            self.assertEqual(mapped["reasoning_effort"], "high")
+            self.assertNotIn("reasoning_effort", adapter.map_openai_params({}, {}, "claude-haiku-5-5", False))
+
+
 if __name__ == "__main__":
     unittest.main()

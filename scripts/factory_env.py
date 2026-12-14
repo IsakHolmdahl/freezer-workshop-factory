@@ -183,10 +183,13 @@ def compose_env_values(cfg=None):
     """Keys .env must have for compose.yaml, derived from the configuration."""
     cfg = cfg if cfg is not None else config()
     port = mlflow_port(cfg)
+    extra_hosts = [str(h).strip() for h in (get("mlflow.extra_hosts", [], cfg) or []) if str(h).strip()]
     values = {
         "MLFLOW_PORT": str(port),
-        "MLFLOW_SERVER_ALLOWED_HOSTS": f"localhost,localhost:{port},127.0.0.1,127.0.0.1:{port}",
-        "MLFLOW_SERVER_CORS_ALLOWED_ORIGINS": f"http://localhost:{port},http://127.0.0.1:{port}",
+        "MLFLOW_SERVER_ALLOWED_HOSTS": ",".join(
+            [f"localhost,localhost:{port},127.0.0.1,127.0.0.1:{port}", *extra_hosts]),
+        "MLFLOW_SERVER_CORS_ALLOWED_ORIGINS": ",".join(
+            [f"http://localhost:{port},http://127.0.0.1:{port}", *(f"https://{h}" for h in extra_hosts)]),
         "DOLT_PORT": str(get("dolt.port", 3307, cfg)),
         "DOLT_DATABASE": str(get("dolt.database", "beads", cfg)),
         "DOLT_DB_USER": str(get("dolt.user", "beads", cfg)),
@@ -196,6 +199,8 @@ def compose_env_values(cfg=None):
     }
     for name, models in (get("mlflow.endpoints", {}, cfg) or {}).items():
         values[f"MLFLOW_ENDPOINT_{name.upper().replace('-', '_')}"] = str(models)
+    for name, effort in (get("mlflow.reasoning_effort", {}, cfg) or {}).items():
+        values[f"MLFLOW_REASONING_EFFORT_{name.upper().replace('-', '_')}"] = str(effort or "")
     return values
 
 
@@ -250,6 +255,25 @@ def compose_env():
 
 def which(name):
     return shutil.which(name)
+
+
+def native_platform():
+    """`linux/<arch>` of the Docker daemon, e.g. linux/arm64 on Apple silicon; None if unknown.
+
+    Agent images are built and run for this platform. A DOCKER_DEFAULT_PLATFORM set for
+    other work (e.g. linux/amd64 in a shell profile) would otherwise put every agent under
+    emulation, where OpenCode can hang on start.
+    """
+    result = run(["docker", "version", "--format", "{{.Server.Os}}/{{.Server.Arch}}"], timeout=20)
+    value = result.stdout.strip() if result.returncode == 0 else ""
+    return value if value.count("/") == 1 else None
+
+
+def native_env(base=None):
+    """A copy of the environment without DOCKER_DEFAULT_PLATFORM, for Docker builds and Scion."""
+    env = dict(os.environ if base is None else base)
+    env.pop("DOCKER_DEFAULT_PLATFORM", None)
+    return env
 
 
 def run(argv, timeout=60, env=None, input=None):

@@ -1,8 +1,8 @@
 {
-  "uri": "skill://scion/global/software-engineering-process@3.2.0",
-  "version": "3.2.0",
+  "uri": "skill://scion/global/software-engineering-process@3.3.0",
+  "version": "3.3.0",
   "files": {
-    "SKILL.md": "9ce747a2a79df0fa6c9878ee5b64dc1c2d620c0690cd20eb51eccee5f3c4d22e",
-    "references/em-brief-template.md": "4fce0d3721f3797acd0ea1438e1c8e11f61b900702c91518683d54352c23c1d3"
+    "SKILL.md": "5372c61b56af1674e3d0a3d8ebc0fa31a326b3c86964ee6a6f78e31c79feadea",
+    "references/em-brief-template.md": "a45d35c4acc7a52de81a292c964ddfc9147574b49adc1fb375a745ac3f462cb3"
   }
 }

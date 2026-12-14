@@ -49,7 +49,9 @@ instructions agents send, even though the incoming MLflow trace shows a correct
 system prompt. `bootstrap/sitecustomize.py` sets
 `litellm.disable_copilot_system_to_assistant = True` in every Python interpreter
 (fresh gateway workers too) and keeps `reasoning_effort` for Copilot Claude and
-Gemini models, which LiteLLM would otherwise drop. The image build
+Gemini models, which LiteLLM would otherwise drop. It also sends a default
+`reasoning_effort` per endpoint (`asf.yaml` `mlflow.reasoning_effort`, e.g. `medium: low`)
+when the agent's request sets none; recreate the `mlflow` service after changing it. The image build
 (`bootstrap/verify_runtime.py`) and the compose command fail if the patches stop
 applying. Check without a model call:
 

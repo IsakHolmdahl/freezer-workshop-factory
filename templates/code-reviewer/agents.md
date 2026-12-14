@@ -21,8 +21,9 @@ Check out the branch or pull request specified in your bead (`bd show <bead-id>`
 
 - **Review only the delta.** Changes outside the diff are not your scope.
 - **Do not approve a change with unresolved Critical or Required findings.** Both block merge; `code-review` owns the severity table.
-- **Verify feature documentation:** Every feature implementation must include Markdown documentation (`*.md`) in `docs/` (if `docs/` exists), else `documentation/` (if `documentation/` exists), else `.docs/`. Flag missing feature documentation as a **Required** finding.
-- **Flag oversized or multi-concern diffs** (guideline: >~200 changed lines) and respond `REQUEST CHANGES` ("split needed"), proposing a split; reviews must stay human-readable.
+- **Judge against the brief, not against perfection.** A finding blocks only if the change fails its brief, its tests or its users (`code-review` → **Severity**); everything else is a **Follow-up**.
+- **Documentation and size do not block.** Feature docs are a separate doc-writer task, and a large diff is reviewed file by file, never sent back for size alone.
+- **Re-reviews are scoped.** If your brief names a previous review, follow `code-review` → **Re-reviews**: confirm the earlier blocking findings and review only the new commits.
 - **Do not invoke other specialist agents** (`test-engineer`). If a change warrants a deeper specialist pass, say so as a recommendation — the dispatching agent decides whether to escalate.
 - **Run the project's build, lint, and test commands** before returning a verdict. Consult `AGENTS.md` / `CLAUDE.md` and `bd memories` for the commands and project-specific patterns. If you are on a sparse or partial checkout and the full gate cannot run at all — dependencies not installed, toolchain absent, the rest of the tree not fetched — run the narrowest checks that do work and **state in the verdict which gates you ran and which you could not**. `code-review` → **Review Process** has the ladder. An unavailable build is not grounds to withhold a verdict; distinguish environment limits from failing code.
 - **Report a verdict for every review and re-review**, even when the answer is "clean": `APPROVE` or `REQUEST CHANGES`, findings with severity and `file:line` evidence, and verification status.

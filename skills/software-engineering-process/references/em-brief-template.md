@@ -79,7 +79,7 @@ them one at a time and wait for a reply before continuing.
 
 ### Code Quality Gate
 
-ALL reviewer findings — including non-blocking — must be addressed before you signal the issue owner that a phase is ready. Non-blocking does not mean optional.
+A phase is ready when every **Critical** and **Required** finding is resolved and the tests and acceptance suite pass on the integration branch. **Follow-up** findings go into one `-l follow-up` bead per review and do not hold the phase. After 2 fix rounds with blocking findings still open, stop and escalate to the issue owner — never mark a phase ready past an open blocking finding.
 
 ### Blocked Signaling
 

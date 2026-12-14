@@ -4,6 +4,8 @@ Setting LiteLLM options only in the CLI's parent process would not reliably reac
 the gateway worker interpreters, so they are applied here.
 """
 
+import os
+
 import litellm
 from litellm.llms.github_copilot.chat.transformation import GithubCopilotConfig
 
@@ -26,9 +28,30 @@ def _supported_params_extended(self, model):
     return params
 
 
-def _map_with_reasoning_effort(self, non_default_params, optional_params, model, drop_params):
-    mapped = _map_openai_params(self, non_default_params, optional_params, model, drop_params)
-    effort = non_default_params.get("reasoning_effort")
+def _default_efforts():
+    """{provider model: effort} from MLFLOW_REASONING_EFFORT_<ENDPOINT> (asf.yaml mlflow.reasoning_effort)
+    and the models behind each endpoint in MLFLOW_ENDPOINT_<ENDPOINT>."""
+    efforts = {}
+    prefix = "MLFLOW_REASONING_EFFORT_"
+    for key, effort in os.environ.items():
+        effort = effort.strip()
+        if not key.startswith(prefix) or not effort:
+            continue
+        for spec in os.environ.get("MLFLOW_ENDPOINT_" + key[len(prefix):], "").split(","):
+            model = spec.split(":", 1)[0].strip()
+            if model:
+                efforts[model] = effort
+    return efforts
+
+
+_DEFAULT_EFFORTS = _default_efforts()
+
+
+def _map_with_reasoning_effort(self, non_default_params, optional_params, model, drop_params, *args, **kwargs):
+    # Pass through whatever newer LiteLLM adds (e.g. reasoning_drop_logger).
+    mapped = _map_openai_params(self, non_default_params, optional_params, model, drop_params, *args, **kwargs)
+    # An effort the agent sends wins; otherwise the endpoint's configured default.
+    effort = non_default_params.get("reasoning_effort") or _DEFAULT_EFFORTS.get(model.split("/")[-1])
     if effort and "reasoning_effort" in self.get_supported_openai_params(model):
         mapped["reasoning_effort"] = effort
     return mapped

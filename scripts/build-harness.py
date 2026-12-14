@@ -140,7 +140,8 @@ def main():
 
     if not args.no_build:
         base_target = f"{prefix}/{base_image}" if prefix else base_image
-        build = ["docker", "build", "-f", str(HARNESS_DIR / "Dockerfile"), "-t", base_target, "-t", base_image]
+        platform = ["--platform", native] if (native := fe.native_platform()) else []
+        build = ["docker", "build", *platform, "-f", str(HARNESS_DIR / "Dockerfile"), "-t", base_target, "-t", base_image]
         if args.base_image:
             build += ["--build-arg", f"BASE_IMAGE={args.base_image}"]
         run(build + [str(HARNESS_DIR)], args.dry_run)
@@ -149,7 +150,7 @@ def main():
             layers.append(tool)
             short_layer = f"{'-'.join(layers)}:{tag}"
             layer_image = f"{prefix}/{short_layer}" if prefix else short_layer
-            run(["docker", "build", "-f", str(TOOLS_DIR / tool / "Dockerfile"),
+            run(["docker", "build", *platform, "-f", str(TOOLS_DIR / tool / "Dockerfile"),
                  "--build-arg", f"BASE_IMAGE={previous}", "-t", layer_image, "-t", short_layer,
                  str(TOOLS_DIR / tool)], args.dry_run)
             previous = layer_image

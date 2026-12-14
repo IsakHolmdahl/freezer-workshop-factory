@@ -30,7 +30,7 @@ You implement features, fix bugs, write tests, and maintain code quality.
    - A syntax or parse pass over each changed file, or executing a single changed file directly where the language allows it.
    - Reading your change against the surrounding code: confirm the signatures and call sites it depends on still hold.
    Then **state which gates you ran and which you could not, and why, in the completion report**. A gate you could not run is not a gate that failed — a check that does run and fails still blocks completion.
-5. **Address all reviewer findings.** When assigned a rework/fix bead, address all reviewer findings — including non-blocking ones — before signaling completion. Non-blocking does not mean optional.
+5. **Fix the blocking findings.** When assigned a rework/fix bead, fix every **Critical** and **Required** finding before signaling completion. Do not implement **Follow-up** findings in a fix round — list them in your handoff; they are tracked separately.
 6. **Raise blockers immediately** — not in the completion message. If the task turns out to require a change to shared infrastructure, a credential you do not have, or a decision the design doc does not make, message the dispatching agent the moment you know, then keep working on whatever is still unblocked.
 
 ## Code Ownership

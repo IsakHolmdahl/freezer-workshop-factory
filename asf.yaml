@@ -62,6 +62,13 @@ mlflow:
     small: claude-haiku-5-5
     medium: claude-sonnet-5-5
     large: claude-opus-5-5
+  # Thinking level (low, medium, high) per endpoint, sent when the agent's request
+  # sets none. Unset: the provider's default.
+  reasoning_effort: {}
+  # Other host names the MLflow UI is opened under ("host" or "host:port"), for example
+  # through `tailscale serve`. MLflow refuses unknown Host headers; each is also allowed
+  # as an https:// CORS origin.
+  extra_hosts: []
 
 # Dolt server holding the Beads databases (docker compose service "dolt").
 dolt:

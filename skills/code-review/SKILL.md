@@ -52,7 +52,7 @@ Sycophancy is a failure mode in review, and it is the one you are most likely to
 ### 1. Correctness
 
 - Does it match the spec or task requirements?
-- For feature implementations, is Markdown documentation (`*.md`) included in `documentation/` or `docs/` (or in `.docs/` if neither directory existed)? (Missing feature documentation is a **Required** finding.)
+- On a documentation task, does the Markdown in `docs/`, `documentation/` or `.docs/` match the implemented behavior? Implementation tasks do not carry the feature docs (a doc-writer task does), so missing docs on an implementation change is at most a **Follow-up**.
 - Are edge cases handled — null, empty, boundary values?
 - Are error paths handled, not just the happy path?
 - Do the tests actually verify the behavior? Would they catch a regression?
@@ -113,7 +113,8 @@ a role template or a project skill — reference this section instead.
 | Label | Blocks merge? | Use for |
 |---|---|---|
 | **Critical** | Yes | Security vulnerability, data loss, broken functionality |
-| **Required** | Yes | Must be fixed before merge — missing test, wrong abstraction, bad error handling |
+| **Required** | Yes | A defect against the task: the change does not do what its brief or acceptance criteria require, a build or test it touches fails, or a user would hit wrong results, a crash or corrupted state. Name the requirement or the failing behavior. |
+| **Follow-up** | No | Should happen, but is not a defect against the brief: tests beyond what the brief asks, docs, accessibility or UX polish, refactors, edge cases the brief does not cover. Tracked as a follow-up bead after the feature passes acceptance. |
 | **Nit** | No | Formatting, naming, style preference |
 | **Optional** / **Consider** | No | Worth doing; not required for merge |
 | **FYI** | No | Informational; no action needed |
@@ -126,11 +127,25 @@ about whether the finding can be dropped.
 **What happens to a finding after you file it is owned by `software-engineering-process`
 → The review cycle.** Read it there.
 
-Two consequences for how you label:
+Ask one question per finding: **does this change fail its brief, its tests or its users?**
 
-- Do not reach for **Nit** or **Optional** to make a real finding easier to ignore. If it
-  needs to happen, label it **Required**.
+- Yes → **Required** (or **Critical**). Say which requirement or behavior it breaks.
+- No, but it should happen → **Follow-up**. Do not upgrade it to Required to make sure it
+  happens: follow-ups are tracked, and blocking on them is what makes review loops endless.
 - If you genuinely mean "no action needed," the label is **FYI** — not Nit.
+
+### Re-reviews
+
+When your brief names a previous review (its report and reviewed SHA), you are re-reviewing:
+
+1. Check every previous **Critical** and **Required** finding: resolved or not.
+2. Review only the commits since the previously reviewed SHA.
+3. Raise a new **Required** finding only for a defect those new commits introduce. On code
+   the previous review already saw, raise only **Critical** findings; anything else it
+   missed is a **Follow-up**.
+
+A fresh reviewer must not re-litigate the whole change: each round should shrink the open
+list, never replace it.
 
 ### Lead with what matters
 
@@ -198,9 +213,9 @@ only from its absence.
 - **Verify dependencies but don't review them.** If new code calls an existing function,
   verify the signature in the base branch to confirm the call is valid — do not review that
   function.
-- **A change too large to review properly is itself a finding.** Ask for a split
-  (`REQUEST CHANGES: split needed`) rather than skimming it. Authoring thresholds are owned
-  by `software-engineering-process` → **Sizing**.
+- **Size alone is never a reason for `REQUEST CHANGES`.** Review a large change file by
+  file rather than skimming it, and mention the size as **FYI**. Splitting is a planning
+  decision owned by `software-engineering-process` → **Sizing**.
 - **Tone.** Objective, technically precise, with "Suggested Fix" blocks where they help.
 
 ### Dead code hygiene

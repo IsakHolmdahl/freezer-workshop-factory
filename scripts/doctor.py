@@ -555,12 +555,44 @@ def check_scion_settings(values):
     return results
 
 
+def check_agent_tokens(log_path=None, window_s=1800, now=None):
+    """Warn when the Hub refused expired agent tokens recently (e.g. after the machine slept)."""
+    import datetime
+    path = Path(log_path) if log_path else fe.scion_home() / "server.log"
+    if not path.is_file():
+        return [Result(SKIP, "agent Hub tokens", "no server log")]
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    refused = 0
+    with path.open(errors="replace") as log:
+        for line in log:
+            if "agent token refused" not in line or "token is expired" not in line:
+                continue
+            try:
+                stamp = datetime.datetime.fromisoformat(json.loads(line)["time"].replace("Z", "+00:00"))
+            except (ValueError, KeyError, TypeError):
+                continue
+            if (now - stamp).total_seconds() <= window_s:
+                refused += 1
+    if not refused:
+        return [Result(OK, "agent Hub tokens", "no expired tokens in the last 30 min")]
+    return [Result(WARN, "agent Hub tokens", f"{refused} requests with expired agent tokens in the last 30 min",
+                   ["agents cannot message or start other agents; restart each running one:",
+                    "scion stop <agent> && scion resume <agent>",
+                    "keep the machine awake during long runs (macOS: caffeinate -i)"])]
+
+
 def check_images():
     results = []
     for image, fix in (("scion-local-base:latest", "python3 scripts/build-scion-base-image.py"),
                        ("asf-opencode:latest", "python3 scripts/sync-factory.py --skip-skills --skip-templates")):
-        ok = fe.run(["docker", "image", "inspect", image]).returncode == 0
+        inspect = fe.run(["docker", "image", "inspect", image, "--format", "{{.Os}}/{{.Architecture}}"])
+        ok = inspect.returncode == 0
         results.append(Result(OK if ok else FAIL, f"image {image}", "" if ok else "missing", [] if ok else [fix]))
+        native = fe.native_platform() if ok else None
+        if native and inspect.stdout.strip() != native:
+            results.append(Result(WARN, f"image {image} platform", f"{inspect.stdout.strip()}, Docker runs {native}",
+                                  ["agents run under emulation and can hang on start; rebuild natively:",
+                                   "unset DOCKER_DEFAULT_PLATFORM; make setup-images"]))
     bd = fe.which("bd")
     results.append(Result(OK if bd else WARN, "bd (Beads CLI) on PATH, optional for humans", bd or "not found",
                           [] if bd else ["https://github.com/steveyegge/beads#installation"]))
@@ -586,6 +618,7 @@ def all_checks(quick=False):
     yield "Beads database", check_dolt(values)
     yield "Scion", check_git_config() + check_scion_settings(values) + check_scion(values, services)
     yield "Broker alignment", check_broker_alignment()
+    yield "Agent tokens", check_agent_tokens()
     yield "Images and tools", check_images()
 
 
