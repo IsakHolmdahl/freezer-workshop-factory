@@ -121,7 +121,7 @@
             "uid": "prometheus"
           },
           "refId": "D",
-          "expr": "sum by (run) (asf_run_beads{project=~\"$project\", run=~\"$run\", type!=\"epic\"})",
+          "expr": "sum by (run) (asf_run_issues{project=~\"$project\", run=~\"$run\", type!=\"epic\"})",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -133,7 +133,7 @@
             "uid": "prometheus"
           },
           "refId": "E",
-          "expr": "sum by (run) (asf_run_labelled_beads{project=~\"$project\", run=~\"$run\", label=\"rework\"})",
+          "expr": "sum by (run) (asf_run_labelled_issues{project=~\"$project\", run=~\"$run\", label=\"rework\"})",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -145,7 +145,7 @@
             "uid": "prometheus"
           },
           "refId": "F",
-          "expr": "sum by (run) (asf_run_labelled_beads{project=~\"$project\", run=~\"$run\", label=\"friction\"})",
+          "expr": "sum by (run) (asf_run_labelled_issues{project=~\"$project\", run=~\"$run\", label=\"friction\"})",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -157,7 +157,7 @@
             "uid": "prometheus"
           },
           "refId": "G",
-          "expr": "sum by (run) (asf_run_labelled_beads{project=~\"$project\", run=~\"$run\", label=\"agent-failed\"})",
+          "expr": "sum by (run) (asf_run_labelled_issues{project=~\"$project\", run=~\"$run\", label=\"agent-failed\"})",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -169,7 +169,7 @@
             "uid": "prometheus"
           },
           "refId": "H",
-          "expr": "sum by (run) (asf_run_labelled_beads{project=~\"$project\", run=~\"$run\", label=\"user-interjection\"})",
+          "expr": "sum by (run) (asf_run_labelled_issues{project=~\"$project\", run=~\"$run\", label=\"user-interjection\"})",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -446,7 +446,7 @@
       "id": 4,
       "type": "bargauge",
       "title": "Tokens per closed task",
-      "description": "Total tokens divided by closed beads under the epic.",
+      "description": "Total tokens divided by closed issues under the epic.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -464,7 +464,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum by (run) (sum by (scion_agent_slug) (max_over_time(scion_usage_tokens_total[$__range])) * on (scion_agent_slug) group_left(run, role) max by (scion_agent_slug, run, role) (asf_run_agent_info{project=~\"$project\", run=~\"$run\"})) / on (run) sum by (run) (asf_run_beads{project=~\"$project\", run=~\"$run\", type!=\"epic\", status=\"closed\"})",
+          "expr": "sum by (run) (sum by (scion_agent_slug) (max_over_time(scion_usage_tokens_total[$__range])) * on (scion_agent_slug) group_left(run, role) max by (scion_agent_slug, run, role) (asf_run_agent_info{project=~\"$project\", run=~\"$run\"})) / on (run) sum by (run) (asf_run_issues{project=~\"$project\", run=~\"$run\", type!=\"epic\", status=\"closed\"})",
           "legendFormat": "{{run}}",
           "instant": true,
           "range": false
@@ -642,7 +642,7 @@
       "id": 8,
       "type": "bargauge",
       "title": "Friction per run",
-      "description": "Beads under the epic carrying a friction label (rework, friction, agent-failed, user-interjection, escalation).",
+      "description": "Kata issues under the epic carrying a friction label (rework, friction, agent-failed, user-interjection, escalation).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -660,7 +660,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum by (run, label) (asf_run_labelled_beads{project=~\"$project\", run=~\"$run\"})",
+          "expr": "sum by (run, label) (asf_run_labelled_issues{project=~\"$project\", run=~\"$run\"})",
           "legendFormat": "{{run}} \u00b7 {{label}}",
           "instant": true,
           "range": false
@@ -709,7 +709,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum by (run, status) (asf_run_beads{project=~\"$project\", run=~\"$run\", type!=\"epic\"})",
+          "expr": "sum by (run, status) (asf_run_issues{project=~\"$project\", run=~\"$run\", type!=\"epic\"})",
           "legendFormat": "{{run}} \u00b7 {{status}}",
           "instant": true,
           "range": false

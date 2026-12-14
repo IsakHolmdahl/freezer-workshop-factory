@@ -114,7 +114,7 @@ a role template or a project skill — reference this section instead.
 |---|---|---|
 | **Critical** | Yes | Security vulnerability, data loss, broken functionality |
 | **Required** | Yes | A defect against the task: the change does not do what its brief or acceptance criteria require, a build or test it touches fails, or a user would hit wrong results, a crash or corrupted state. Name the requirement or the failing behavior. |
-| **Follow-up** | No | Should happen, but is not a defect against the brief: tests beyond what the brief asks, docs, accessibility or UX polish, refactors, edge cases the brief does not cover. Tracked as a follow-up bead after the feature passes acceptance. |
+| **Follow-up** | No | Should happen, but is not a defect against the brief: tests beyond what the brief asks, docs, accessibility or UX polish, refactors, edge cases the brief does not cover. Tracked as a follow-up issue after the feature passes acceptance. |
 | **Nit** | No | Formatting, naming, style preference |
 | **Optional** / **Consider** | No | Worth doing; not required for merge |
 | **FYI** | No | Informational; no action needed |
@@ -178,7 +178,7 @@ Every **Critical** and **Required** finding must include a specific fix recommen
 ## Review Process
 
 1. **Understand the intent.** What is the change trying to accomplish? Read the spec, brief,
-   or bead (`bd show <bead-id>`) before the code.
+   or issue (`kata show <issue-ref> --agent`) before the code.
 2. **Review the tests first.** They reveal intent and coverage. Do they test behavior rather
    than implementation? Are edge cases covered? Would they catch a regression?
 3. **Review the implementation** against the five axes, file by file.
@@ -187,7 +187,7 @@ Every **Critical** and **Required** finding must include a specific fix recommen
    checked? Is there a before/after for behavioral changes?
 
 Run the project's build, lint, and test commands (see `AGENTS.md` / `CLAUDE.md` and
-`bd memories`) to confirm the change is clean.
+`kata list --label blocker-memory --status open --json`) to confirm the change is clean.
 
 **When that gate cannot be run, disclose it — do not skip it silently.** You will often be
 reviewing in a fresh container against a sparse or partial checkout: dependencies not
@@ -228,10 +228,10 @@ dead code; do not silently delete something you are unsure about.
 
 ## Output Format
 
-Write the review report as a Markdown file on the shared scratchpad (`/scion-volumes/scratchpad/projects/<slug>/<bead-id>-review.md`) and record a 1-line verdict comment on the bead (`bd comments add <bead-id> "VERDICT: APPROVE|REQUEST CHANGES — see /scion-volumes/scratchpad/projects/<slug>/<bead-id>-review.md"`):
+Write the review report as a Markdown file on the shared scratchpad (`/scion-volumes/scratchpad/projects/<slug>/<issue-ref>-review.md`) and record a 1-line verdict comment on the issue (`kata comment <issue-ref> --body "VERDICT: APPROVE|REQUEST CHANGES — see /scion-volumes/scratchpad/projects/<slug>/<issue-ref>-review.md"`):
 
 ```markdown
-# <PR or change/bead identifier>: <title> — Review
+# <PR or change/issue identifier>: <title> — Review
 
 ## Executive Summary
 <2 sentences. State the risk level: LOW / MEDIUM / HIGH / CRITICAL.>
@@ -349,7 +349,7 @@ git rev-parse origin/main 2>&1
 
 ### Verify the actual base ref
 
-When reviewing a `work/<bead-id>-*` branch against an `epic/<epic-id>-*` integration branch,
+When reviewing a `work/<issue-ref>-*` branch against an `epic/<epic-id>-*` integration branch,
 compute the merge-base against the epic branch:
 
 ```bash

@@ -15,78 +15,94 @@ ROLES = ["developer", "code-reviewer", "backlog-curator", "coordinator"]
 NOW = datetime(2026, 11, 16, 12, 0, tzinfo=timezone.utc).timestamp()
 
 
-def issue(iid, kind="task", status="closed", assignee="", created_by="coord1",
-          created="2026-11-16 10:00:00", closed="2026-11-16 10:30:00"):
-    return {"id": iid, "title": f"Title {iid}", "issue_type": kind, "status": status, "assignee": assignee,
-            "created_by": created_by, "created_at": created, "closed_at": closed if status == "closed" else None}
+def issue(iid, kind="task", status="closed", owner="", parent=None, labels=(),
+          created="2026-11-16T10:00:00Z", closed="2026-11-16T10:30:00Z"):
+    row = {"uid": "uid-" + iid, "short_id": iid, "title": f"Title {iid}", "labels": [kind, *labels],
+           "status": status, "owner": owner, "author": "coord1", "created_at": created,
+           "closed_at": closed if status == "closed" else None}
+    if parent:
+        row["parent"] = {"uid": "uid-" + parent, "short_id": parent}
+    return row
 
 
-def summarize(issues, dependencies=(), labels=(), events=()):
-    return runs.summarize("demo", issues, dependencies, labels, events, ROLES, now=NOW)
+def summarize(issues):
+    return runs.summarize("demo", issues, ROLES, now=NOW)
 
 
 def test_run_groups_children_agents_and_labels():
     issues = [
-        issue("sf-1", "epic", closed="2026-11-16 11:00:00"),
-        issue("sf-1.1", assignee="sf-1.1-api-developer"),
-        issue("sf-2", assignee="sf-2-api-code-reviewer"),
-        issue("sf-3", "bug", status="open"),  # failed attempt: assignee cleared
-        issue("sf-9"),                        # not part of any epic
+        issue("e111", "epic", closed="2026-11-16T11:00:00Z", labels=["user-interjection"]),
+        issue("d222", owner="d222-api-developer", parent="e111"),
+        issue("r333", owner="r333-api-code-reviewer", parent="d222"),
+        {**issue("f444", "bug", status="open", parent="e111", labels=["rework", "friction", "agent-failed"]),
+         "attempts": {"f444-fix-developer", "coord1", "someone-else"}},
+        issue("o555", labels=["rework"]),  # not part of any epic
     ]
-    dependencies = [{"issue_id": "sf-2", "depends_on_id": "sf-1", "type": "parent-child"},
-                    {"issue_id": "sf-3", "depends_on_id": "sf-1", "type": "parent-child"},
-                    {"issue_id": "sf-3", "depends_on_id": "sf-2", "type": "discovered-from"}]
-    labels = [{"issue_id": "sf-3", "label": "rework"}, {"issue_id": "sf-3", "label": "friction"},
-              {"issue_id": "sf-1", "label": "user-interjection"}, {"issue_id": "sf-9", "label": "rework"},
-              {"issue_id": "sf-2", "label": "unrelated"}]
-    events = [{"issue_id": "sf-3", "actor": "sf-3-fix-developer"}, {"issue_id": "sf-3", "actor": "coord1"},
-              {"issue_id": "sf-3", "actor": "someone-else"}]
-
-    (run,) = summarize(issues, dependencies, labels, events)
-
-    assert (run.run, run.status, run.coordinator, run.duration) == ("sf-1", "closed", "coord1", 3600)
-    assert run.beads == {("task", "closed"): 2, ("bug", "open"): 1}
-    assert run.labels == {"rework": 1, "friction": 1, "user-interjection": 1}
-    assert {(a.slug, a.role, a.bead) for a in run.agents} == {
-        ("coord1", "coordinator", "sf-1"),
-        ("sf-1.1-api-developer", "developer", "sf-1.1"),
-        ("sf-2-api-code-reviewer", "code-reviewer", "sf-2"),
-        ("sf-3-fix-developer", "developer", "sf-3"),
+    (run,) = summarize(issues)
+    assert (run.run, run.status, run.coordinator, run.duration) == ("e111", "closed", "coord1", 3600)
+    assert run.issues == {("task", "closed"): 2, ("bug", "open"): 1}
+    assert run.labels == {"rework": 1, "friction": 1, "agent-failed": 1, "user-interjection": 1}
+    assert {(a.slug, a.role, a.issue) for a in run.agents} == {
+        ("coord1", "coordinator", "e111"),
+        ("d222-api-developer", "developer", "d222"),
+        ("r333-api-code-reviewer", "code-reviewer", "r333"),
+        ("f444-fix-developer", "developer", "f444"),
     }
 
 
 def test_open_run_counts_duration_until_now():
-    (run,) = summarize([issue("sf-1", "epic", status="open", created="2026-11-16 11:50:00")])
+    (run,) = summarize([issue("e111", "epic", status="open", created="2026-11-16 11:50:00")])
     assert run.closed is None and run.duration == 600
 
 
+def test_api_read_preserves_unassigned_attempts_without_mixing_project_refs(monkeypatch):
+    import exporter
+    from unittest.mock import MagicMock
+
+    monkeypatch.setattr(exporter.time, "time", lambda: NOW)
+    session = MagicMock()
+    monkeypatch.setattr(exporter.requests, "Session", lambda: session)
+    get = session.__enter__.return_value.get
+    get.return_value.json.side_effect = [
+        {"complete": True, "issues": [
+            {**issue("abc4", "epic"), "project_name": "one"},
+            {**issue("abc4", "epic"), "uid": "other-uid", "project_name": "two"},
+            {**issue("def5", parent="abc4", labels=["agent-failed"]), "project_name": "one", "project_id": 9},
+        ]},
+        {"events": [{"actor": "def5-api-developer"}, {"actor": "coord1"}]},
+    ]
+    found = {run.project: run for run in exporter.read_runs("http://kata:7777", "test", ROLES, 30)}
+    assert [a.slug for a in found["one"].agents] == ["coord1", "def5-api-developer"]
+    assert not found["two"].issues
+    assert found["one"].issues == {("task", "closed"): 1}
+
+
 def test_agent_seen_in_two_runs_belongs_to_the_newest():
-    first, second = summarize([issue("sf-1", "epic"), issue("sf-2", "epic", created="2026-11-16 11:00:00")])
+    first, second = summarize([issue("e111", "epic"), issue("e222", "epic", created="2026-11-16 11:00:00")])
     assert first.agents == [] and [a.slug for a in second.agents] == ["coord1"]
 
 
-@pytest.mark.parametrize("slug,bead,role", [
-    ("sf-4a2-auth-developer", "sf-4a2", "developer"),
-    ("sf-7-curator-backlog-curator", "sf-7", "backlog-curator"),
-    ("sf-7-thing-mystery", "sf-7", "mystery"),
+@pytest.mark.parametrize("slug,issue,role", [
+    ("a4a2-auth-developer", "a4a2", "developer"),
+    ("c777-curator-backlog-curator", "c777", "backlog-curator"),
+    ("c777-thing-mystery", "c777", "mystery"),
 ])
-def test_role_of(slug, bead, role):
-    assert runs.role_of(slug, bead, ROLES) == role
+def test_role_of(slug, issue, role):
+    assert runs.role_of(slug, issue, ROLES) == role
 
 
 def test_metric_families_and_dashboard_agree():
-    pytest.importorskip("pymysql")
     pytest.importorskip("prometheus_client")
     import exporter
 
-    found = summarize([issue("sf-1", "epic"), issue("sf-1.1", assignee="sf-1.1-api-developer")])
+    found = summarize([issue("e111", "epic"), issue("d222", parent="e111", owner="d222-api-developer")])
     samples = {(s.name, tuple(sorted(s.labels.items()))): s.value
                for family in exporter.metric_families(found) for s in family.samples}
-    key = (("project", "demo"), ("run", "sf-1"))
+    key = (("project", "demo"), ("run", "e111"))
     assert samples[("asf_run_duration_seconds", key)] == 1800
-    assert samples[("asf_run_labelled_beads", (("label", "rework"), *key))] == 0
-    assert samples[("asf_run_agent_info", (("bead", "sf-1.1"), ("project", "demo"), ("role", "developer"),
-                                           ("run", "sf-1"), ("scion_agent_slug", "sf-1.1-api-developer")))] == 1
+    assert samples[("asf_run_labelled_issues", (("label", "rework"), *key))] == 0
+    assert samples[("asf_run_agent_info", (("issue", "d222"), ("project", "demo"), ("role", "developer"),
+                                           ("run", "e111"), ("scion_agent_slug", "d222-api-developer")))] == 1
 
     # every asf_* metric the dashboard queries is one the exporter publishes
     dashboard = (ROOT / "telemetry" / "grafana" / "dashboards" / "asf-run-comparison.json").read_text()

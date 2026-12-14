@@ -11,12 +11,12 @@ import pytest
 
 from deployments import base, stack
 
-SERVICES = "dolt\nmlflow\ncreate-bucket\nscion\n"
+SERVICES = "kata\nmlflow\ncreate-bucket\nscion\n"
 
 CONFIG = {
     "name": "asf",
     "services": {
-        "dolt": {"restart": "unless-stopped"},
+        "kata": {"restart": "unless-stopped"},
         "mlflow": {"restart": "unless-stopped"},
         "create-bucket": {"restart": "no"},
         "scion": {"restart": "unless-stopped"},
@@ -62,7 +62,7 @@ def compose(monkeypatch):
 
 def test_core_healthy_accepts_one_shot_exited_zero(compose):
     compose["rows"] = [
-        ps_row("dolt", "running", health="healthy"),
+        ps_row("kata", "running", health="healthy"),
         ps_row("mlflow", "running", health="healthy"),
         ps_row("create-bucket", "exited", exit_code=0),
         ps_row("scion", "running", health="healthy"),
@@ -72,7 +72,7 @@ def test_core_healthy_accepts_one_shot_exited_zero(compose):
 
 def test_core_healthy_rejects_one_shot_that_failed(compose):
     compose["rows"] = [
-        ps_row("dolt", "running", health="healthy"),
+        ps_row("kata", "running", health="healthy"),
         ps_row("mlflow", "running", health="healthy"),
         ps_row("create-bucket", "exited", exit_code=1),
     ]
@@ -81,7 +81,7 @@ def test_core_healthy_rejects_one_shot_that_failed(compose):
 
 def test_core_healthy_rejects_long_running_service_that_exited(compose):
     compose["rows"] = [
-        ps_row("dolt", "exited", exit_code=0),
+        ps_row("kata", "exited", exit_code=0),
         ps_row("mlflow", "running", health="healthy"),
         ps_row("create-bucket", "exited", exit_code=0),
     ]
@@ -90,7 +90,7 @@ def test_core_healthy_rejects_long_running_service_that_exited(compose):
 
 def test_core_healthy_rejects_unhealthy_long_running_service(compose):
     compose["rows"] = [
-        ps_row("dolt", "running", health="starting"),
+        ps_row("kata", "running", health="starting"),
         ps_row("mlflow", "running", health="healthy"),
         ps_row("create-bucket", "exited", exit_code=0),
     ]
@@ -99,7 +99,7 @@ def test_core_healthy_rejects_unhealthy_long_running_service(compose):
 
 def test_core_healthy_rejects_one_shot_that_never_ran(compose):
     compose["rows"] = [
-        ps_row("dolt", "running", health="healthy"),
+        ps_row("kata", "running", health="healthy"),
         ps_row("mlflow", "running", health="healthy"),
     ]
     assert not stack.core_healthy({})

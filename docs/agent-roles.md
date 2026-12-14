@@ -36,11 +36,11 @@ Existing sessions retain their conversation history and may use older staged
 configuration. These prompt/provisioner changes do not require an image rebuild.
 
 Inside the new agent, check that `~/.config/opencode/AGENTS.md` contains the coordinator
-instructions and that the launch command uses `--system-prompt`. For a behavioral
+instructions and `kata list --agent` reaches the shared project. For a behavioral
 smoke test, request a feature implementation. The coordinator should decompose the
-feature into multiple task beads for a team of agents (never a single developer),
-write the briefs into beads and/or `/scion-volumes/scratchpad/`, start the parallel
-workers with `--harness-config asf-opencode`, and wait via Scion
+feature into multiple Kata tasks for a team of agents (never a single developer),
+write the briefs in issue bodies, start parallel workers with
+`--harness-config asf-opencode`, and wait via Scion
 notifications, setting blocked status and ending its turn. It should not edit
 the code itself, delegate a feature to a single developer, or issue sleeps, delayed
 startup checks, or periodic lifecycle polls. Prompt configuration is role guidance,
@@ -49,7 +49,7 @@ not a filesystem or shell sandbox.
 ## Completion reporting
 
 Every role now requires a verified dispatcher handoff before `task_completed`.
-Bead briefs must identify the dispatcher separately from the human question contact:
+Kata issue briefs must identify the dispatcher separately from the human question contact:
 
 ```text
 Dispatcher: coord1
@@ -74,7 +74,7 @@ sessions; they do not repair a gateway delivery error by themselves.
 ## Pinned process skill
 
 The coordinator uses the local Hub's
-`skill://scion/global/software-engineering-process@3.0.0`, not the upstream GitHub
+`skill://scion/global/software-engineering-process@3.4.0`, not the upstream GitHub
 copy. From the repository root run:
 
 ```sh

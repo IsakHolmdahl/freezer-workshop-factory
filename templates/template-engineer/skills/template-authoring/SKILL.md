@@ -74,7 +74,7 @@ Defines *what* the agent does:
 - **Content:**
   1. Workspace mode inspection (`pwd`, `SCION_WORKSPACE_MODE`, `SCION_WORKSPACE_GIT`).
   2. Sequential execution workflow.
-  3. Durability rules (code in git branch; briefs, reports, and handoffs on `/scion-volumes/scratchpad/projects/<slug>/`).
+  3. Durability rules (code in git branch; briefs and outcomes in Kata; reports and handoff files on `/scion-volumes/scratchpad/projects/<slug>/`).
   4. `sciontool status` state transition protocols.
   5. Completion handoff via `scion message --body-file` and exit.
 - **Avoid:** Copy-pasting long `scion --help` command manuals.

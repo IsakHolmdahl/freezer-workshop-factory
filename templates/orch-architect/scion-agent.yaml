@@ -5,8 +5,9 @@ system_prompt: system-prompt.md
 max_duration: "4h"
 
 skills:
+  - uri: "skill://scion/global/kata-orchestration"
   - uri: "skill://scion/global/output-discipline"
   - uri: "skill://scion/global/artifact-durability"
     optional: true
-  - uri: "skill://scion/global/beads-work-tracking"
+  - uri: "skill://scion/global/kata-work-tracking"
     optional: true

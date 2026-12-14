@@ -24,7 +24,7 @@ A centralized lead agent orchestrates 2–6 worker agents. The coordinator decom
 
 ### Role Blueprint
 - **Lead / Orchestrator (`<team>-coordinator`):**
-  - *Responsibilities:* Intake requirements, validate workspace boundaries, generate task briefs in `/scion-volumes/scratchpad/projects/<slug>/briefs/<worker>.md`, dispatch workers via `scion start`, block on `sciontool status blocked`, inspect outputs, clean up containers.
+  - *Responsibilities:* Intake requirements, validate workspace boundaries, write briefs in Kata issue bodies, dispatch workers via `scion start`, block on `sciontool status blocked`, inspect outputs, clean up containers.
   - *Skills:* `topology-design`, `artifact-durability`.
 - **Specialist Workers (`<team>-worker-*`):**
   - *Responsibilities:* Read assigned brief, execute task in designated workspace subtrees, ensure durable output survival, message completion to lead, signal `sciontool status task_completed`.
@@ -35,32 +35,32 @@ Feature development, vertical slice implementations, refactoring tasks, bug tria
 
 ---
 
-## 2. Beads / Gas-Town Convoy (Dolt-Backed Decentralized Queue)
+## 2. Kata / Gas-Town Convoy (Kata-Backed Decentralized Queue)
 
 ### Overview
-A decoupled, ledger-driven architecture where work items are tracked as issues in Beads (`bd`). The coordinator sets up an epic and child task beads with clear acceptance criteria. Ephemeral workers ("polecats") claim ready beads, execute them independently, record notes, and close them.
+A decoupled, ledger-driven architecture where work items are tracked as issues in Kata (`kata`). The coordinator sets up an epic and child tasks with clear acceptance criteria. Ephemeral workers ("polecats") claim ready issues, execute them independently, record notes, and close them.
 
 ### Topology Diagram
 ```text
          ┌────────────────────────┐
-         │ Dolt Issue Ledger (bd) │
+         │ Kata Issue Ledger      │
          └───────────┬────────────┘
-                     │ queries ready beads
+                     │ queries ready issues
         ┌────────────┼────────────┐
         ▼            ▼            ▼
   ┌───────────┐┌───────────┐┌───────────┐
   │ Worker 1  ││ Worker 2  ││ Worker 3  │
-  │(claims bd)││(claims bd)││(claims bd)│
+  │(claims ID)││(claims ID)││(claims ID)│
   └───────────┘└───────────┘└───────────┘
 ```
 
 ### Role Blueprint
 - **Epic Coordinator (`convoy-lead`):**
-  - *Responsibilities:* Runs `bd create -t epic`, breaks down into task beads with `--design` and `--acceptance`, queries `bd ready`, launches ephemeral workers to process beads in parallel.
-  - *Skills:* `beads-work-tracking`, `topology-design`.
+  - *Responsibilities:* Runs `kata create "<goal>" --label epic`, breaks down into tasks with design and acceptance criteria in the body, queries `kata ready`, launches ephemeral workers to process issues in parallel.
+  - *Skills:* `kata-orchestration`, `topology-design`.
 - **Ephemeral Workers (`convoy-polecat`):**
-  - *Responsibilities:* Runs `bd claim <id>`, updates status, implements change, runs tests, closes bead with `bd close <id>`, signals completion and terminates.
-  - *Skills:* `beads-work-tracking`, `artifact-durability`.
+  - *Responsibilities:* Runs `kata claim <id>`, updates status, implements change, runs tests, closes issue with `kata close <id> --done --message "<verified result>" --commit <sha>`, signals completion and terminates.
+  - *Skills:* `kata-work-tracking`, `artifact-durability`.
 
 ### Best Used For
 Large, parallelizable work queues, multi-day engineering campaigns, systems with fine-grained dependency graphs.

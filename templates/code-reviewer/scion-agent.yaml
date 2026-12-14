@@ -10,7 +10,7 @@ max_duration: "45m"
 skills:
   - uri: "skill://scion/global/output-discipline"
   - uri: "skill://scion/global/structural-code-search"
-  - uri: "skill://scion/global/beads-work-tracking"
+  - uri: "skill://scion/global/kata-work-tracking"
   # code-review absorbs the universally-applicable parts of addyosmani's
   # code-review-and-quality. That skill is deliberately NOT listed here: its severity
   # semantics ("Nit: author may ignore") contradict software-engineering-process

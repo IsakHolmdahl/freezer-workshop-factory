@@ -51,7 +51,7 @@ task. Read your brief and your own role material instead.
 An issue is owned in one of two ways, depending on size:
 
 - **Small issues / bugfixes (depth 1):** for a small isolated bugfix or one-line config tweak, the coordinator is the issue owner directly — it creates a developer and reviewer(s) and remains the issue owner itself.
-- **Feature implementations & Chunky/Large issues (always a multi-agent team, never a single developer):** Any feature implementation **must** be executed by a multi-agent team — never delegated to a single developer. The coordinator (or dedicated issue owner / `eng-manager`) decomposes the feature across specialist roles (`investigator` / `architect` for scope and design, multiple parallel `developer` agents on disjoint task beads, `doc-writer` for documentation, and `code-reviewer` / `qa-tester` / `test-engineer` for verification).
+- **Feature implementations & Chunky/Large issues (always a multi-agent team, never a single developer):** Any feature implementation **must** be executed by a multi-agent team — never delegated to a single developer. The coordinator (or dedicated issue owner / `eng-manager`) decomposes the feature across specialist roles (`investigator` / `architect` for scope and design, multiple parallel `developer` agents on disjoint tasks, `doc-writer` for documentation, and `code-reviewer` / `qa-tester` / `test-engineer` for verification).
 
 In both cases, everything that follows about the issue owner applies equally: the
 responsibilities are the same regardless of whether the coordinator fills the role itself
@@ -127,7 +127,7 @@ The coordinator is the root at every size. Sizing is how many layers hang beneat
 
 > **Hard Invariant for Feature Implementations:** A feature implementation is **never** a
 > single-developer task. Even for a compact feature, the coordinator must start a team
-> (e.g., `architect` or decomposed parallel `developer` beads across backend/frontend/tests/docs,
+> (e.g., `architect` or decomposed parallel `developer` issues across backend/frontend/tests/docs,
 > plus `code-reviewer` and `qa-tester` / `test-engineer`) rather than handing the entire
 > feature to one `developer`.
 
@@ -135,7 +135,7 @@ The coordinator is the root at every size. Sizing is how many layers hang beneat
   atomic commits. This is a planning guideline for whoever creates the tasks: reviewers do
   not reject a change for its size, and a finished change is never split afterwards.
 - **Mandatory Feature Team:** Never delegate an entire feature implementation to a single
-  `developer`. Split features into multiple parallelizable beads across a team of agents
+  `developer`. Split features into multiple parallelizable issues across a team of agents
   (e.g., separate `developer` agents for distinct slices/components/tests, `architect` for
   design, `doc-writer` for documentation, `code-reviewer` and `qa-tester` for verification).
 
@@ -157,7 +157,7 @@ session**. It scales because it holds very little detail per issue: it supervise
 than does.
 
 > **Do not carry per-issue detail you can re-read.** Design rationale, review findings and
-> implementation state belong in Beads (`bd`) and scratchpad files (`/scion-volumes/scratchpad/`).
+> implementation state belong in Kata (`kata`) and scratchpad files (`/scion-volumes/scratchpad/`).
 > Go read them when you need them.
 
 Holding that state yourself is what takes you from three concurrent issues down to one.
@@ -171,10 +171,10 @@ only the roles the size calls for.
 
 | Role | Receives | Owes |
 |---|---|---|
-| Investigator | the issue / bead | findings — facts, no design decisions |
+| Investigator | the Kata issue | findings — facts, no design decisions |
 | Architect | the investigation findings | an agreed design, iterated with a human when needed. Reads the findings; does not re-research |
 | Engineering manager | the agreed design | implementation phases; the parallel-vs-sequential call; a supervised subtree of developers and reviewers |
-| Developer | a brief / bead and a phase | a change on its work branch, ready for review |
+| Developer | a brief / issue and a phase | a change on its work branch, ready for review |
 | Reviewer | a change | a verdict, held to *do not let bad code through* |
 
 The issue owner monitors each of these and accepts or rejects the artifact. An artifact
@@ -200,10 +200,10 @@ no open **Critical** or **Required** finding; **Follow-up** findings never hold 
   path and reviewed SHA so it re-reviews instead of starting over.
 - **When a worker finishes its task:** Verify its durable artifact (for a developer:
   `git log -1 <branch>` matches the commit SHA in its handoff; for others: the report in the
-  bead or on `/scion-volumes/scratchpad/`), then remove the worker container keeping the
+  issue or on `/scion-volumes/scratchpad/`), then remove the worker container keeping the
   branch (`scion delete <worker> --non-interactive --preserve-branch`; plain `scion delete`
   removes the branch and its commits).
-- **On `REQUEST CHANGES` or QA failure:** Create a `Fix:` bead (`-l rework`) listing only
+- **On `REQUEST CHANGES` or QA failure:** Create a `Fix:` issue (`--label rework`) listing only
   the **Critical** and **Required** findings. The first fix round goes back to the **same
   developer** if it is still running (message it the review path; it already holds the
   context). Otherwise, and for the second round, start a fresh developer on the work branch.
@@ -213,7 +213,7 @@ no open **Critical** or **Required** finding; **Follow-up** findings never hold 
   the definition of done; per-change reviews do not replace it. A red integration run is a
   **Required** finding against the change that turned it red.
 
-**Cap: 2 fix rounds per task** (`fix2` in `beads-orchestration`). If blocking findings are
+**Cap: 2 fix rounds per task** (`fix2` in `kata-orchestration`). If blocking findings are
 still open after the second re-review, stop that task: mark it blocked and escalate. The
 cap ends the loop; it **never turns a blocking finding into an accepted one**. Nothing merges
 with an open Critical or Required finding, a failing test, or failing acceptance.
@@ -222,8 +222,8 @@ To escalate, hand your supervisor the round history, the unresolved findings, wh
 already tried, and a recommended next action — re-scope the task, change the design with
 the architect, or ask a human. **Do not open another round without a decision.**
 
-**Follow-ups never block.** After each review, file its **Follow-up** findings as one bead
-(`-l follow-up --parent <epic>`), not as a fix round. They are triaged once the feature
+**Follow-ups never block.** After each review, file its **Follow-up** findings as one issue
+(`--label follow-up --related <epic>`), not as a fix round. They are triaged once the feature
 passes acceptance: done in a final round, or left in the backlog by the issue owner.
 
 ---
@@ -248,11 +248,10 @@ utilisation** as the point where quality starts costing more than the saved hand
 **Every agent you create needs a brief, and no agent starts work without one.** An agent
 you created that is doing the wrong thing is usually an agent you briefed badly.
 
-Write the brief as a Markdown file on the shared scratchpad
-(`/scion-volumes/scratchpad/projects/<slug>/briefs/<agent-name>.md`) using your `Write` tool
-and pass the bead ID and scratchpad filepath in the `scion start` command. Keep the bead
-itself lightweight (title, dependencies, status, close reason). For brief structure and
-handoff, see `beads-orchestration` and `scion-agent-manage`.
+Write the actionable brief in the Kata issue body (`--body-file <draft>`). Include
+supporting attachments, accessible URLs or agent-only scratchpad paths under
+**Further reading**. Verify the body, then pass the issue ref in `scion start`.
+For structure and handoff see `kata-orchestration` and `scion-agent-manage`.
 
 ---
 
@@ -270,7 +269,7 @@ handoff, see `beads-orchestration` and `scion-agent-manage`.
 | "These findings are non-blocking, so I'll ship and fix later." | Non-blocking means it will not block merge review. It does not mean skip. |
 | "I'll review the whole branch at once, it's more efficient." | Per-PR or per-developer. Whole-branch reviews dilute the attention the cycle depends on. |
 | "I already know how to review code / plan work / design this." | You have generic priors, not this project's methodology. Read the role material. |
-| "The brief is long, so I'll pass it inline." | Write it to the bead or the shared scratchpad (`/scion-volumes/scratchpad/`) and pass the bead ID or filepath — an inlined brief puts backticks and `$variables` into a shell command. See `scion-cli-operations` → **Shell Safety for Task Prompts**. |
+| "The brief is long, so I'll pass it inline." | Write it in the Kata issue body; launch with the ref. |
 
 ## 9. Red flags
 
@@ -312,7 +311,7 @@ human contact in the brief or `@$SCION_CREATOR` (when it is an e-mail), alongsid
 | For | See |
 |---|---|
 | EM brief template for issues with a dedicated issue owner | `references/em-brief-template.md` in this skill |
-| Beads epics, waves, worker naming, friction & curation | `beads-orchestration` |
+| Kata epics, waves, worker naming, friction & curation | `kata-orchestration` |
 | Shell metacharacters and absolute paths in task prompts | `scion-cli-operations` → **Shell Safety for Task Prompts** |
 | Briefing structure, model override, agent recovery, stall handling | `scion-agent-manage` |
 | How to do architecture, design-artifact shape | architect role definition |

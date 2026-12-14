@@ -1,8 +1,8 @@
 # Engineering Manager (EM) Brief Template
 
 Use this template when briefing an EM agent for multi-phase implementation. The dedicated
-issue owner fills in the placeholders and hands this to the EM as its brief (in the task
-bead or at `/scion-volumes/scratchpad/projects/<project-slug>/briefs/<em-agent>.md`).
+issue owner fills in the placeholders and hands this to the EM as its brief (in the Kata
+issue body).
 
 ---
 
@@ -46,9 +46,9 @@ Do NOT route design questions through the issue owner.
 
 ### Agent Naming Convention
 
-Name worker agents with their bead ID, topic, and role:
-- Format: `<bead-id>-<short-topic>-<role>` (or `<project-slug>-<role>-<variant>`)
-- Examples: `sf-4a2-auth-developer`, `sf-4a2-auth-code-reviewer`
+Name worker agents with their issue ID, topic, and role:
+- Format: `<issue-ref>-<short-topic>-<role>`
+- Examples: `abc4-auth-developer`, `def9-auth-code-reviewer`
 
 ### Implementation Plan
 
@@ -61,10 +61,10 @@ Name worker agents with their bead ID, topic, and role:
 
 ### Key Locations
 
-- Beads task tracker: `bd show <epic>`, `bd list --parent <epic>`
+- Kata task tracker: `kata show <epic> --agent`, `kata list --status all --json`
 - Common scratchpad: `/scion-volumes/scratchpad/`
 - Project folder: `/scion-volumes/scratchpad/projects/<project-slug>/`
-- Briefs: `/scion-volumes/scratchpad/projects/<project-slug>/briefs/`
+- Briefs: child issue bodies (`kata show <ref> --agent`)
 
 ### Communication
 
@@ -79,7 +79,7 @@ them one at a time and wait for a reply before continuing.
 
 ### Code Quality Gate
 
-A phase is ready when every **Critical** and **Required** finding is resolved and the tests and acceptance suite pass on the integration branch. **Follow-up** findings go into one `-l follow-up` bead per review and do not hold the phase. After 2 fix rounds with blocking findings still open, stop and escalate to the issue owner — never mark a phase ready past an open blocking finding.
+A phase is ready when every **Critical** and **Required** finding is resolved and the tests and acceptance suite pass on the integration branch. **Follow-up** findings go into one `--label follow-up` issue per review and do not hold the phase. After 2 fix rounds with blocking findings still open, stop and escalate to the issue owner — never mark a phase ready past an open blocking finding.
 
 ### Blocked Signaling
 

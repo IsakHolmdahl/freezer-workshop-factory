@@ -73,9 +73,8 @@ jobs:
         run: |
           docker network create ai-software-factory-network
           docker compose -f compose.yaml config -q
-          docker compose -f compose.yaml --profile scion config -q
-          docker compose -f compose.yaml -f compose/hub-prod.yaml config -q
-          docker compose -f compose/containers.yaml config -q
+          docker compose -f compose.yaml config --services | grep -qx kata
+          docker compose -f compose.yaml config --services | grep -qx run-exporter
 
   docker-python:
     name: Python fallback (Docker Alpine)

@@ -24,7 +24,7 @@ provisioner:
   timeout: 30s
   lifecycle_events:
     - pre-start
-  required_image_tools: [python3, node, opencode, scion, sciontool, bd, dolt, rtk]
+  required_image_tools: [python3, node, opencode, scion, sciontool, kata, rtk]
 
 config_dir: .config/opencode
 skills_dir: .config/opencode/skills

@@ -4,7 +4,7 @@ description: >-
   Where a produced artifact has to end up so that it survives the agent that produced it,
   and what to do when no durable destination is available. Owns the property definition
   (reachable after your container is deleted), the list of durable destinations (git branch
-  per SCION_WORKSPACE_MODE, Beads, shared scratchpad volume), and the fallback ladder.
+  per SCION_WORKSPACE_MODE, Kata, shared scratchpad volume), and the fallback ladder.
   Use when you are about to write a deliverable to a path, when you are deciding whether
   your work is safe, or before you signal completion.
 ---
@@ -31,7 +31,7 @@ that *determines survival*:
 |---|---|---|
 | "don't delete an agent with uncommitted work" | a commit exists locally | the commit is on the shared worktree branch or **pushed** to remote |
 | "committing prevents losing work" | a commit exists locally | the commit outlives the container (`worktree-per-agent` branch or pushed ref) |
-| "or written to the scratchpad" | a **path** was used | the path is **outside the container** (`/scion-volumes/scratchpad/`) or in Beads (`bd`) |
+| "or written to the scratchpad" | a **path** was used | the path is **outside the container** (`/scion-volumes/scratchpad/`) or in Kata (`kata`) |
 
 **A location satisfies a check. Only a property satisfies the purpose.** A path is evidence
 of durability only when you know why that path outlives you — and one of the two paths this
@@ -64,11 +64,11 @@ Four things survive your deletion:
    `/scion-volumes/scratchpad/` (e.g. `/scion-volumes/scratchpad/projects/<slug>/`), or a
    hosting bucket you have published to and verified. Durable because container deletion
    cannot reach it, not because of how the path is spelled. Use `/scion-volumes/scratchpad/`
-   for all long-form non-code deliverables (briefs, design docs, research notes, QA/review
-   reports, state files) and record the file path in your bead's `bd close -r "..."` reason.
-3. **Beads (`bd`) on the shared Dolt server** — task status, close reasons (`bd close <id> -r "..."`),
-   short notes/verdicts (`bd comments add <id> "..."`), and project rules (`bd remember`).
-   Stored in Dolt and `/scion-volumes/scratchpad/beads`, surviving container deletion.
+   for agent-only reports, designs, research notes and session state.
+3. **Kata on the shared server** — the issue body holds the brief. Record decisions,
+   results, verdicts and verification in the issue. Attach shareable reports when
+   Docbank is configured, otherwise use an accessible URL or mark a scratchpad
+   path agent-only and include the essential findings in Kata.
 4. **The body of a message you have already sent.** Content inline in the message (or sent
    via `--body-file`), not a filepath pointing at storage only you can see.
 
@@ -94,7 +94,7 @@ reporting a **clean tree** and `git add -A` staging **nothing**.
 So a completion rule of the form *"commit and push anything still sitting in the working
 tree"* cannot see such a deliverable, and does not fail — it reports success. If your
 deliverable is a file rather than a commit, name that file and confirm its destination
-directly (on `/scion-volumes/scratchpad/` or in Beads). Do not infer that it is safe from a
+directly (on `/scion-volumes/scratchpad/` or in Kata). Do not infer that it is safe from a
 clean working tree.
 
 ## Hardening against one hazard is not durability
@@ -124,10 +124,10 @@ is the manager/coordinator's gate, and committing/pushing your branch does not c
 ## When your deliverable is not a commit
 
 Some roles produce deliverables that live outside any repo working tree — design docs,
-research notes, QA reports, state files, briefs. Write these as normal Markdown files to the
+research notes, QA reports, state files. Write these as normal Markdown files to the
 shared scratchpad volume (`/scion-volumes/scratchpad/projects/<slug>/`) — never to a
 gitignored workspace path like `/workspace/.scratch/` — and record the scratchpad file path
-when closing your bead (`bd close "$BEADS_ISSUE_ID" -r "DONE: /scion-volumes/scratchpad/..."`).
+when closing your issue with evidence per `kata-work-tracking`.
 
 Before you signal completion, confirm the deliverable file exists and is non-empty on
 `/scion-volumes/scratchpad/` where your container's deletion cannot reach it. If the shared
@@ -137,5 +137,5 @@ volume is unavailable, see **When only container-local storage is available** ab
 
 - Durability-push versus integration-push, and who may merge to shared ground:
   `templates/eng-manager/agents.md`.
-- Who may delete an agent, and why `--preserve-branch` is mandatory: `beads-orchestration`
+- Who may delete an agent, and why `--preserve-branch` is mandatory: `kata-orchestration`
   and `scion-agent-manage` → **Agent Lifecycle**.

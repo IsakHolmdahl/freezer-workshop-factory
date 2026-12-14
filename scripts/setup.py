@@ -1,4 +1,4 @@
-"""Guided installer for the AI Software Factory (MLflow, Beads/Dolt, Scion with OpenCode agents).
+"""Guided installer for the AI Software Factory (MLflow, Kata, Scion with OpenCode agents).
 
 Runs on Linux, macOS and Windows (inside WSL2; start with setup.ps1 there).
 
@@ -46,7 +46,7 @@ class Step:
 STEPS: dict[str, Step] = {step.name: step for step in [
     Step("prerequisites", "prerequisites", "tools, Docker, Compose >= 2.24, Scion submodule", needs_adapter=False),
     Step("configuration", "configuration", ".env, secrets, model provider key, admin identity", needs_adapter=False),
-    Step("services", "services", "start MLflow, Dolt and telemetry", task="services",
+    Step("services", "services", "start MLflow, Kata and telemetry", task="services",
          needs_adapter=False),
     Step("copilot", "copilot", "GitHub Copilot login for MLflow (provider github_copilot only)",
          task="services", needs_adapter=False),
@@ -68,7 +68,7 @@ STEPS: dict[str, Step] = {step.name: step for step in [
 
 # Menu tasks (what the checkbox offers); each maps onto steps above.
 TASKS = {
-    "services": "MLflow and Beads: start services, check the model endpoints",
+    "services": "MLflow and Kata: start services, check the model endpoints",
     "scion-build": "Build Scion: CLI, Hub and web UI (slow)",
     "images": "Build the agent images (slow)",
     "testcontainers": "Rootless Docker for Testcontainers integration tests (experimental)",

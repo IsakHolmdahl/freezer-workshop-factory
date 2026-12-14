@@ -18,7 +18,6 @@ except ModuleNotFoundError:  # imported as steps.configuration: scripts/ is alre
 from dotenv import dotenv_values
 
 import factory_env as fe
-from deployments.stack import core_stack
 from steps import ui
 from steps.common import Context, StepError, StepResult, cli
 
@@ -49,7 +48,9 @@ def run(ctx: Context, **options) -> StepResult:
     changed = fe.write_compose_env()
     if changed:
         ui.info(f"updated .env for docker compose: {', '.join(changed)}")
-    _ensure_dolt_passwords()
+    if fe.is_placeholder(fe.settings().get("KATA_AUTH_TOKEN")):
+        fe.set_setting(fe.SECRETS_FILE, "KATA_AUTH_TOKEN", token_source.token_hex(24))
+        ui.info("generated KATA_AUTH_TOKEN")
     _ensure_admin_identity()
 
     _clear_placeholders()
@@ -127,21 +128,6 @@ def _ensure_model_provider(ctx: Context) -> None:
         ui.info("saved MODEL_PROVIDER_API_KEY in .env.secrets")
     else:
         ui.info("No key entered: add MODEL_PROVIDER_API_KEY to .env.secrets and run make setup again")
-
-
-def _ensure_dolt_passwords() -> None:
-    values = fe.settings()
-    # An existing Dolt volume keeps the password it was created with: the 48-zero default.
-    dolt_volume_exists = core_stack(fe.config()).volume("dolt-data") is not None
-    for key in ("DOLT_DB_PASSWORD", "DOLT_ROOT_PASSWORD"):
-        if fe.DOLT_PASSWORD_RE.match(values.get(key, "")):
-            continue
-        if dolt_volume_exists:
-            fe.set_setting(fe.SECRETS_FILE, key, "0" * 48)
-            ui.info(f"{key} was not set; wrote the 48-zero default to match the existing Dolt volume")
-            continue
-        fe.set_setting(fe.SECRETS_FILE, key, token_source.token_hex(24))
-        ui.info(f"generated {key}")
 
 
 def _ensure_admin_identity() -> None:

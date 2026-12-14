@@ -1,4 +1,4 @@
-# Prometheus exporter for factory runs (Beads epics). See TELEMETRY.md.
+# Prometheus exporter for factory runs (Kata epics). See TELEMETRY.md.
 FROM python:3.12-slim
 WORKDIR /opt/run-exporter
 COPY requirements.txt .

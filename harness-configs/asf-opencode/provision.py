@@ -24,7 +24,7 @@ Differences from the upstream opencode harness (scion/harnesses/opencode/provisi
   agent (agent.build.prompt), which conflicts with coordinating/review roles.
 - No provider logins: auth files, Vertex AI and GitHub Copilot are not used.
 
-Agent behaviour (messaging, output style, Beads workflow) belongs in templates
+Agent behaviour (messaging, output style, Kata workflow) belongs in templates
 and skills, not here.
 """
 

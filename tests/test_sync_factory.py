@@ -20,7 +20,7 @@ class SyncFactoryTests(unittest.TestCase):
                 patch.object(sync_factory, "run") as run, \
                 patch.object(sync_factory, "install_scion") as install:
             sync_factory.main(["--skip-build", "--skip-skills", "--skip-templates",
-                               "--skip-harness-install", "--dolt-url", "",
+                               "--skip-harness-install", "--kata-server", "",
                                "--install-path", "/tmp/asf-test/scion"])
         run.assert_called_once_with(["make", "-C", sync_factory.SCION_SRC_DIR, "all"], dry_run=False)
         install.assert_called_once_with(sync_factory.SCION_SRC_DIR / "build/scion",
@@ -37,7 +37,7 @@ class SyncFactoryTests(unittest.TestCase):
     def test_skills_semver_changes_when_skill_content_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            skill = root / "beads-work-tracking"
+            skill = root / "kata-work-tracking"
             skill.mkdir()
             (skill / "SKILL.md").write_text("v1")
             v1 = sync_factory.skills_semver(root)
@@ -67,7 +67,7 @@ class SyncFactoryTests(unittest.TestCase):
         self.assertIn("build-harness.py --tools pnpm,python", out)
         self.assertIn("publish-skills-to-hub.sh --version 1.0.", out)
         self.assertIn("templates sync coordinator", out)
-        self.assertIn("DOLT_URL mysql://beads@127.0.0.1:3307", out)
+        self.assertIn("KATA_SERVER http://127.0.0.1:7777", out)
         self.assertIn("sync-hub-settings.py --hub", out)
         self.assertIn("--default-harness-config asf-opencode", out)
         self.assertLess(out.index("--tools pnpm,python"), out.index("sync-hub-settings.py"))
@@ -84,7 +84,7 @@ class SyncFactoryTests(unittest.TestCase):
                 patch.object(sync_factory, "run") as run, \
                 patch.object(sync_factory, "get_adapter"):
             sync_factory.main(["--skip-build", "--skip-binary", "--skip-skills",
-                               "--skip-templates", "--dolt-url", ""])
+                               "--skip-templates", "--kata-server", ""])
         tools = [c.args[0][c.args[0].index("--tools") + 1] for c in run.call_args_list
                  if "--tools" in c.args[0]]
         self.assertEqual(tools, ["python"])
@@ -92,7 +92,7 @@ class SyncFactoryTests(unittest.TestCase):
     def test_build_and_harness_install_can_be_split(self):
         def dry(*flags):
             return subprocess.run([sys.executable, str(HERE / "sync-factory.py"), "--variants", "pnpm",
-                                   "--skip-skills", "--skip-templates", "--skip-binary", "--dolt-url", "",
+                                   "--skip-skills", "--skip-templates", "--skip-binary", "--kata-server", "",
                                    "--dry-run", *flags], capture_output=True, text=True, check=True).stdout
         build_only = dry("--skip-harness-install")
         self.assertIn("build-scion-base-image.py --tag-registry ", build_only)

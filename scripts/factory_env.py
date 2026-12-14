@@ -7,7 +7,6 @@ keys a user added.
 """
 import copy
 import os
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -32,8 +31,7 @@ DEPLOYMENTS = {
     "local": "Scion runs on this machine: `scion server start` (Hub, broker, web UI).",
 }
 # Infrastructure services every deployment needs (Scion itself is separate).
-CORE_SERVICES = ("dolt", "postgres", "storage", "mlflow")
-DOLT_PASSWORD_RE = re.compile(r"^[A-Za-z0-9_-]{32,128}$")
+CORE_SERVICES = ("kata", "postgres", "storage", "mlflow")
 # Placeholder AGENT_GATEWAY_API_KEY for a keyless local gateway: the opencode harness
 # drops to a shell without a key, the local MLflow gateway ignores it.
 GATEWAY_LOCAL_KEY = "local-gateway-no-auth"
@@ -157,8 +155,12 @@ def gateway_context_env(cfg=None):
     return {"ASF_CONTEXT_WINDOW": str(cm.get("context_window", 128000) if enabled else 0)}
 
 
-def dolt_url(cfg=None):
-    return f"mysql://{get('dolt.user', 'beads', cfg)}@127.0.0.1:{get('dolt.port', 3307, cfg)}"
+def kata_port(cfg=None):
+    return int(get("kata.port", 7777, cfg))
+
+
+def kata_url(cfg=None):
+    return f"http://127.0.0.1:{kata_port(cfg)}"
 
 
 def deployment(cfg=None):
@@ -190,9 +192,7 @@ def compose_env_values(cfg=None):
             [f"localhost,localhost:{port},127.0.0.1,127.0.0.1:{port}", *extra_hosts]),
         "MLFLOW_SERVER_CORS_ALLOWED_ORIGINS": ",".join(
             [f"http://localhost:{port},http://127.0.0.1:{port}", *(f"https://{h}" for h in extra_hosts)]),
-        "DOLT_PORT": str(get("dolt.port", 3307, cfg)),
-        "DOLT_DATABASE": str(get("dolt.database", "beads", cfg)),
-        "DOLT_DB_USER": str(get("dolt.user", "beads", cfg)),
+        "KATA_PORT": str(kata_port(cfg)),
         "SCION_IMAGE_REGISTRY": str(get("scion.image_registry", "", cfg)),
         "MLFLOW_GATEWAY_PROVIDER": model_provider(cfg),
         "MLFLOW_GATEWAY_API_BASE": str(get("mlflow.api_base", "", cfg) or ""),
@@ -220,13 +220,15 @@ def write_compose_env(cfg=None):
 # --- secrets (.env.secrets) ---------------------------------------------------
 
 def settings():
-    """Secrets and compose values: .env, then .env.secrets, then matching process env."""
+    """Compose and Hub settings. The local tracker takes its token from .env.secrets."""
     values = {}
     for path in (ENV_FILE, SECRETS_FILE):
         if path.is_file():
             values.update({k: v for k, v in dotenv_values(path).items() if v is not None})
-    values.update({k: v for k, v in os.environ.items()
-                   if k in values or k.startswith(("SCION_", "AGENT_GATEWAY_", "DOLT_", "MODEL_PROVIDER_"))})
+    # Compose reads this token via env_file. An exported CLI token for another
+    # daemon must not override the value published to this factory's agents.
+    values.update({k: v for k, v in os.environ.items() if k != "KATA_AUTH_TOKEN" and
+                   (k in values or k.startswith(("SCION_", "AGENT_GATEWAY_", "MODEL_PROVIDER_")))})
     return values
 
 

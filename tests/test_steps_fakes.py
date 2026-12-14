@@ -70,7 +70,7 @@ class FakeAdapter:
 
     def service_endpoints(self):
         return SimpleNamespace(hub_human="http://hub.test", hub_agent="http://hub.test", broker=None,
-                               mlflow="http://mlflow.test", dolt="mysql://x")
+                               mlflow="http://mlflow.test", kata="http://kata.test")
 
 
 def make_ctx(adapter, dry_run=False, assume_yes=False):

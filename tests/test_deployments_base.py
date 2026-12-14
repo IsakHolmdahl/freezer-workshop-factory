@@ -58,7 +58,7 @@ def test_core_stack_has_no_scion_profile():
 def test_dry_run_logs_mutating_command_and_executes_nothing(no_real_processes):
     lines = []
     stack = ComposeStack([Path("compose.yaml")], dry_run=True, log=lines.append)
-    result = stack.up(["dolt"])
+    result = stack.up(["kata"])
     assert result.ok
     assert no_real_processes == []
     assert lines and lines[0].startswith("$ docker compose")
@@ -110,7 +110,7 @@ def test_read_only_scion_classification():
     assert is_read_only_scion(["--non-interactive", "hub", "list"])
     assert is_read_only_scion(["server", "status", "--json"])
     assert not is_read_only_scion(["templates", "import", "x"])
-    assert not is_read_only_scion(["hub", "env", "set", "DOLT_URL", "x"])
+    assert not is_read_only_scion(["hub", "env", "set", "KATA_SERVER", "x"])
 
 
 def test_get_adapter_is_always_local():

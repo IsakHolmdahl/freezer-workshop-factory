@@ -11,13 +11,28 @@ the setup pieces fit together.
 
 | Part | Where it runs | Started by |
 |---|---|---|
-| MLflow AI Gateway (+ Postgres, RustFS), Dolt, telemetry | Docker Compose (`compose.yaml`) | `services` step |
+| MLflow AI Gateway (+ Postgres, RustFS), Kata, telemetry | Docker Compose (`compose.yaml`) | `services` step |
 | Scion Hub, hosted Runtime Broker and web UI | one process on this machine: `scion server start` | `scion_start` step |
 | OpenCode agents | containers the broker starts from the `asf-opencode*` images | `scion start ...` |
 
 There is one deployment: the Hub runs locally with its own hosted broker. Nothing
 needs a remote Hub, a GitHub Copilot login or a cloud account; the only credential
 setup asks for is the API key of the model provider MLflow routes to.
+
+## Shared task tracker
+
+`make setup-services` generates `KATA_AUTH_TOKEN` once in `.env.secrets` and
+starts Kata with persistent storage in `kata-data`. The UI and API listen on
+`http://127.0.0.1:7777`. To change the host port, set `kata.port` in
+`asf.local.yaml` before setup. The run exporter uses `http://kata:7777` on the
+Compose network. Agents receive the configured host URL, private-network
+setting and token through Hub wiring. A host CLI is optional. The factory uses
+the token from `.env.secrets` even if your shell targets a different daemon.
+
+For an existing installation, run `make setup-services`, `make setup-images`,
+then `make setup-publish` with the workshop Hub running. Start fresh agents.
+The tracker starts empty; setup clears the old tracker settings from the Hub.
+Verify with `make doctor` and the [role smoke test](agent-roles.md).
 
 ## Platforms
 
@@ -309,8 +324,8 @@ In the order `make setup` runs them:
 | Step (`scripts/steps/`) | What it does | Needs Scion | Examples |
 |---|---|---|---|
 | `prerequisites.py` | Checks the platform (native Windows and checkouts under `/mnt/<drive>` are refused with the fix), Docker, Compose >= 2.24, git, make, Go, npm and jq; initialises the Scion submodule if it is missing | no | `prerequisites.py --dry-run` |
-| `configuration.py` | Writes `.env` (for Compose) and `.env.secrets`: model provider and its API key, admin identity, Dolt passwords. Saves a provider choice in `asf.local.yaml` | no | `configuration.py --yes` |
-| `services.py` | Creates the external Docker network if missing, then starts MLflow, Dolt and telemetry with `compose.yaml` (`deployments/stack.start_core`); waits until healthy | no | `services.py --no-build` |
+| `configuration.py` | Writes `.env` (for Compose) and `.env.secrets`: model provider and its API key, admin identity, Kata token. Saves a provider choice in `asf.local.yaml` | no | `configuration.py --yes` |
+| `services.py` | Creates the external Docker network if missing, then starts MLflow, Kata and telemetry with `compose.yaml` (`deployments/stack.start_core`); waits until healthy | no | `services.py --no-build` |
 | `copilot.py` | Only for `mlflow.provider: github_copilot`: logs MLflow in to GitHub Copilot by browser device login, a pasted token or an editor's Copilot login; skipped with `--yes` ([details](#github-copilot)) | no | `copilot.py --replace`, `copilot.py --token-stdin` |
 | `endpoints.py` | Seeds the MLflow gateway (provider key, endpoint models), then probes each agent gateway model with one small call; asks before continuing if one fails | no | `endpoints.py --yes` |
 | `scion_cli.py` | Before the build, finds Scion on `PATH` and in `~/.local/bin`, `~/.config/scion/`, `/usr/local/bin` and the configured location. Asks where to install, saves `scion.install_path`, offers duplicate cleanup | no | `scion_cli.py --dry-run` |
@@ -466,7 +481,7 @@ that still have assigned agents. Ambiguous checkout paths require an explicit
 
 | File | Contents |
 |---|---|
-| `compose.yaml` | core stack: MLflow, Postgres, RustFS storage, Dolt; includes the file below |
+| `compose.yaml` | core stack: MLflow, Postgres, RustFS storage, Kata; includes the file below |
 | `compose/telemetry.yaml` | OTEL collector, Prometheus, Grafana |
 
 Scion is not a Compose service. The core stack has no `name:`, so Compose names the
@@ -499,12 +514,12 @@ Parts, in removal order:
 | `server` | the local Scion server (`scion server stop`) | |
 | `agents` | Scion agent containers | uncommitted work in them is lost |
 | `stack` | the core Compose stack (`compose down`) | containers only; volumes are a separate part |
-| `volumes` | data volumes of the core stack | **destructive**: Beads (Dolt), MLflow, Grafana |
+| `volumes` | data volumes of the core stack | **destructive**: Kata, MLflow, Grafana |
 | `network` | `ai-software-factory-network` | |
-| `images` | images built by setup (Scion, agent, Dolt) | rebuilding takes a while |
+| `images` | images built by setup (Scion, agent, run exporter) | rebuilding takes a while |
 | `scion-home` | `~/.scion` (Hub database, projects, login) | |
 | `cli` | the installed `scion` binary and build output | |
-| `config` | `.env` and `.env.secrets` | deletes the provider key and Dolt passwords |
+| `config` | `.env` and `.env.secrets` | deletes the provider key and Kata token |
 | `venv` | `.venv` | unticked by default in the menu |
 
 Volumes are removed only when you tick them in the menu or pass `--volumes`.

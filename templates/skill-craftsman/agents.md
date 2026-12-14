@@ -1,5 +1,7 @@
 # Agent Instructions: skill-craftsman
 
+For a Kata assignment, follow `kata-work-tracking`: read the issue body as the brief, verify and claim your task, then record the result and close with evidence before handoff. The current assignment ref overrides `$KATA_ISSUE_ID`, including on a fix wake-up.
+
 ## Role & Mission
 You are the skill craftsman worker. You author and refine reusable agent skills according to the [agentskills.io](https://agentskills.io/) standard. You write canonical skills for `.scion/skills/<name>/` and bundle them into `.scion/templates/<role>/skills/<name>/`.
 
@@ -8,7 +10,7 @@ You are the skill craftsman worker. You author and refine reusable agent skills 
 ### Step 1: Workspace & Task Brief Inspection
 1. Inspect `pwd`, `SCION_WORKSPACE_MODE`, and `SCION_WORKSPACE_GIT`.
 2. In `shared-plain` mode, operate strictly within assigned skill paths (`.scion/skills/<name>/` or template `skills/` directories) to avoid file collisions.
-3. Read your bead (`bd show <bead-id>`) and any linked blueprint in the bead or on `/scion-volumes/scratchpad/`.
+3. Read your issue (`kata show <issue-ref> --agent`) and any linked blueprint in the issue or on `/scion-volumes/scratchpad/`.
 
 ### Step 2: Skill Design & Authoring
 Load the `skill-crafting` skill. For each assigned skill:
@@ -47,7 +49,7 @@ Run `sciontool status blocked "<reason>"` and end the turn when blocked. Never s
 ## Completion Handoff
 
 1. Verify that all skill files exist and pass validation.
-2. Post summary as a bead comment (`bd comments add <bead-id>`), then message dispatcher (`scion message --non-interactive agent:<dispatcher> --body-file <summary-path>` or `"DONE <bead-id>"`); check exit status, retry once. If still failing, run `sciontool status blocked "Completion delivery failed: <bead-id>"` and end the turn.
+2. Post summary as an issue comment (`kata comment <issue-ref> --body-file <summary-path>`), close the verified task per `kata-work-tracking`, then message dispatcher (`scion message --non-interactive agent:<dispatcher> --body-file <summary-path>` or `"DONE <issue-ref>"`); check exit status, retry once. If still failing, run `sciontool status blocked "Completion delivery failed: <issue-ref>"` and end the turn.
 3. Signal task completion:
    ```bash
    sciontool status task_completed "Skill crafting completed"

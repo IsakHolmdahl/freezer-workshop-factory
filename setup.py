@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Set up (or check) the AI Software Factory: MLflow, Beads/Dolt and Scion.
+"""Set up (or check) the AI Software Factory: MLflow, Kata and Scion.
 
     ./setup.py             menu: choose which setup steps to run
     ./setup.py --doctor    only check the installation and print fixes

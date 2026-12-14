@@ -20,7 +20,7 @@ from steps import ui
 from steps.common import Context, StepError, StepResult, cli
 
 # Flags shared by both builds: harness configs are installed later, once the Hub runs.
-SYNC_ONLY = ["--skip-skills", "--skip-templates", "--skip-harness-install", "--dolt-url", ""]
+SYNC_ONLY = ["--skip-skills", "--skip-templates", "--skip-harness-install", "--kata-server", ""]
 
 
 def _sync_argv(extra: list[str]) -> list[str]:
