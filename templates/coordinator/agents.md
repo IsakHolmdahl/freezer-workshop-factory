@@ -139,11 +139,18 @@ Use `kata-orchestration`. Create real issues for every assignment, including inv
 
 ## Completion Handoff
 
-1. **Verify all work, feature documentation & prepare a clean local branch ready to push:**
+1. **Verify all work and feature documentation, prepare a clean branch and open a pull request:**
    - Confirm all child issues under the epic are `closed` (`kata show <epic-id> --json`, inspect child links and statuses) and `scion list --non-interactive` shows no active workers.
    - **Verify feature documentation:** For any feature implementation, confirm that Markdown documentation (`*.md`) describing the feature was written and committed to the repository's `documentation/` or `docs/` directory, or to `.docs/` if neither `documentation/` nor `docs/` existed.
    - **Prepare the target branch (`<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>`):** Ensure all verified worker commits are merged onto a single, clean local branch named **`<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>`** (using the Jira ticket ID when present in the prompt, else `<epic-or-issue-ref>`): merge all verified `work/*` branches into `<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>` (`git merge --no-ff -m "<JIRA-TICKET-ID> feat(<scope>): <summary>" -m "Co-authored-by: factory-agent (ai-software-factory) <scion-agents@example.com>" work/<issue-ref>-<short-topic>`) and verify the combined build/tests pass. Confirm that the git commit author was not altered and that commit messages start with `<JIRA-TICKET-ID> <conventional commit message>` (when a Jira ticket ID was provided in the prompt, or `<conventional commit message>` otherwise) and include `Co-authored-by: factory-agent (ai-software-factory) <scion-agents@example.com>`.
-   - **If `git push` fails due to missing/expired `GITHUB_TOKEN` or remote auth:** Do **NOT** fail or block the epic. If a worker in `clone-per-agent` mode wrote a bundle/patch to `/scion-volumes/scratchpad/`, apply it onto `<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>`. Leave the local branch `<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>` committed, verified, and ready in the repository, and report the branch name, head commit SHA, and `git push -u origin <feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>` command to the user so they can push it directly.
+   - **Open a pull request:** push the target branch and open a pull request into `main` of the repository `origin` points to. In a fork, `gh` defaults to the upstream repository, so always name the repository:
+     ```bash
+     REPO=$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
+     git push -u origin <branch>
+     gh pr create --repo "$REPO" --base main --head <branch> --title "<conventional commit message>" --body-file /scion-volumes/scratchpad/projects/<slug>/<epic-id>-pr.md
+     ```
+     Write that body file first: what changed, how it was verified and what is left. If a pull request for the branch already exists, push to it instead of opening another. **Never merge the pull request:** the humans review and merge it, and the merge publishes the image they run. Put the pull request URL in your final report.
+   - **If `git push` fails due to missing/expired `GITHUB_TOKEN` or remote auth:** Do **NOT** fail or block the epic. If a worker in `clone-per-agent` mode wrote a bundle/patch to `/scion-volumes/scratchpad/`, apply it onto `<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>`. Leave the local branch `<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>` committed, verified, and ready in the repository, and report the branch name, head commit SHA, and `git push -u origin <feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>` command to the user so they can push it and open the pull request themselves.
 2. **Mandatory Friction & Backlog Curator Gate (NEVER skip this step):**
    Run the friction check script using its installed skill path (exit 2 means the check failed; resolve before proceeding):
    ```bash
