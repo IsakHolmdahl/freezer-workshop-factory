@@ -63,7 +63,10 @@ jobs:
       - name: Bootstrap shell syntax
         run: sh -n scripts/docker-python.sh
 
+      # The harness runs only in the agent image; its scion_harness.py is an
+      # exact upstream copy that imports tomllib (Python 3.11+).
       - name: OpenCode harness tests
+        if: matrix.python-version != '3.10'
         working-directory: harness-configs/asf-opencode
         run: ../../.venv/bin/python -m unittest provision_test asf_entrypoint_test
 
