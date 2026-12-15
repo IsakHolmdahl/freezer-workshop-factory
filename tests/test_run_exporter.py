@@ -109,3 +109,33 @@ def test_metric_families_and_dashboard_agree():
     json.loads(dashboard)
     published = {name for name, _ in samples}
     assert set(re.findall(r"asf_run_[a-z_]+", dashboard)) <= published
+
+
+def _role_regexes(expr):
+    """The (generic, known-roles) regexes of the dashboard's nested label_replace."""
+    return re.findall(r'"role", "\$1", "scion_agent_slug", "([^"]+)"', expr)
+
+
+def _promql_role(slug, generic, known):
+    # label_replace: anchored RE2 match; a later match overrides, a miss keeps the label
+    role = None
+    for pattern in (generic, known):
+        m = re.fullmatch(pattern, slug)
+        if m:
+            role = m.group(1)
+    return role
+
+
+def test_compactions_by_role_panels_match_templates_and_role_of():
+    dashboard = json.loads((ROOT / "telemetry" / "grafana" / "dashboards" / "scion-agent-telemetry.json").read_text())
+    exprs = [t["expr"] for p in dashboard["panels"] if "by role" in p["title"] for t in p["targets"]]
+    assert exprs, "no compactions-by-role panels"
+    templates = {d.name for d in (ROOT / "templates").iterdir() if d.is_dir()}
+    for expr in exprs:
+        assert "asf_opencode_compactions_total" in expr
+        generic, known = _role_regexes(expr)
+        assert set(re.search(r"\(([^()]+)\)\)?$", known).group(1).split("|")) == templates
+        for slug, issue_id in [("orch-architect", ""), ("ab12-login-fix-orch-architect", "ab12"),
+                               ("ab12-review-code-reviewer", "ab12"), ("coordinator", ""),
+                               ("ab12-topic-unknownrole", "ab12")]:
+            assert _promql_role(slug, generic, known) == runs.role_of(slug, issue_id, templates), slug

@@ -73,8 +73,12 @@ every 60 s and right after each compaction. Every agent reports 0 from its start
 
 The count restarts with the OpenCode process, so totals use
 `max_over_time(...[$__range])` like the other counters. Panels: **Compactions per
-agent** (Scion Agent Telemetry) and **Compactions per run / by role / per agent in
-run** (ASF Run Comparison). The plugin is in the harness `home/`, which is copied
+agent**, **Compactions by role** and **Compactions per agent, by role** (Scion Agent
+Telemetry) and **Compactions per run / by role / per agent in run** (ASF Run Comparison).
+The Scion Agent Telemetry role panels need no run exporter: they take the role from the
+agent name's suffix matched against the `templates/` directories (as `runs.role_of`
+does), else its last hyphen-separated part. That role list is written into the queries;
+`tests/test_run_exporter.py` fails when a template is added or removed without updating it. The plugin is in the harness `home/`, which is copied
 when an agent is created: agents created before it was added do not report.
 
 ## Runs: compare coordinator tasks
