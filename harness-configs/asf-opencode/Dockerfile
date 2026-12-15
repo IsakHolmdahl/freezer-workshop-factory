@@ -59,6 +59,17 @@ RUN npm install -g opencode-ai@${OPENCODE_VERSION} @ast-grep/cli@${AST_GREP_VERS
     && opencode --version && ast-grep --version \
     && npm cache clean --force
 
+# OpenCode's local-plugin dependency, pre-installed. Without it, OpenCode
+# installs @opencode-ai/plugin into ~/.config/opencode on an agent's first
+# start (about a minute of CPU per new agent). package.json matches what
+# OpenCode writes itself.
+ENV OPENCODE_PLUGIN_DEPS=/opt/opencode-plugin-deps
+RUN mkdir -p "${OPENCODE_PLUGIN_DEPS}" && cd "${OPENCODE_PLUGIN_DEPS}" \
+    && printf '{\n  "dependencies": {\n    "@opencode-ai/plugin": "%s"\n  }\n}\n' "${OPENCODE_VERSION}" > package.json \
+    && npm install --no-audit --no-fund \
+    && test -d node_modules/@opencode-ai/plugin \
+    && npm cache clean --force
+
 # sciontool init (provisioning, hooks) -> asf-entrypoint (Kata/trace env) -> opencode.
 COPY --chmod=755 asf-entrypoint.py /usr/local/bin/asf-entrypoint
 ENTRYPOINT ["sciontool", "init", "--", "/usr/local/bin/asf-entrypoint"]
