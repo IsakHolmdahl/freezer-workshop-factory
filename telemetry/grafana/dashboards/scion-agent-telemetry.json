@@ -330,6 +330,106 @@
         },
         "overrides": []
       }
+    },
+    {
+      "id": 12,
+      "type": "bargauge",
+      "title": "Compactions by role",
+      "description": "Context compactions in the selected time range, summed over all agents of a role. The role is the agent name's suffix matched against templates/ (as in the run exporter), else its last hyphen-separated part.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sort_desc(sum by (role) (label_replace(label_replace(sum by (scion_agent_slug) (max_over_time(asf_opencode_compactions_total[$__range])), \"role\", \"$1\", \"scion_agent_slug\", \"(?:.*-)?([^-]+)\"), \"role\", \"$1\", \"scion_agent_slug\", \"(?:.*?-)??(template-engineer|backlog-curator|skill-craftsman|orch-architect|orch-evaluator|code-reviewer|release-notes|test-engineer|investigator|orch-curator|coordinator|eng-manager|web-builder|doc-writer|researcher|architect|developer|qa-tester)\")))",
+          "legendFormat": "{{role}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "color",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "bargauge",
+      "title": "Compactions per agent, by role",
+      "description": "Compactions in the selected time range divided by the number of agents of that role that reported (including agents with none).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sort_desc(avg by (role) (label_replace(label_replace(sum by (scion_agent_slug) (max_over_time(asf_opencode_compactions_total[$__range])), \"role\", \"$1\", \"scion_agent_slug\", \"(?:.*-)?([^-]+)\"), \"role\", \"$1\", \"scion_agent_slug\", \"(?:.*?-)??(template-engineer|backlog-curator|skill-craftsman|orch-architect|orch-evaluator|code-reviewer|release-notes|test-engineer|investigator|orch-curator|coordinator|eng-manager|web-builder|doc-writer|researcher|architect|developer|qa-tester)\")))",
+          "legendFormat": "{{role}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "color",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
     }
   ],
   "templating": {
