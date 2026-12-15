@@ -145,6 +145,10 @@ services:
       # Server host/port
       MLFLOW_HOST: ${MLFLOW_HOST:-0.0.0.0}
       MLFLOW_PORT: ${MLFLOW_PORT:-5001}
+      # Off: MLflow's job-execution backend starts extra background processes (RAM).
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: ${MLFLOW_SERVER_ENABLE_JOB_EXECUTION:-false}
+      # Each gunicorn worker is a full MLflow process; .env sets 1 on small machines.
+      MLFLOW_WORKERS: ${MLFLOW_WORKERS:-2}
     # Lets the gateway reach a provider on the host (e.g. Ollama) on Linux too.
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -163,7 +167,7 @@ services:
           --backend-store-uri "${MLFLOW_BACKEND_STORE_URI:-postgresql://${POSTGRES_USER:-mlflow}:${POSTGRES_PASSWORD:-mlflow}@postgres:${PGPORT:-5432}/${POSTGRES_DB:-mlflow}}" \
           --artifacts-destination "${MLFLOW_ARTIFACTS_DESTINATION:-s3://${S3_BUCKET:-mlflow}}" \
           --serve-artifacts \
-          --workers "${MLFLOW_WORKERS:-4}" \
+          --workers "${MLFLOW_WORKERS:-2}" \
           --host "${MLFLOW_HOST:-0.0.0.0}" \
           --port "${MLFLOW_PORT:-5001}"
     ports:
