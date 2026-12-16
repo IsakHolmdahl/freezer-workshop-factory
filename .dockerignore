@@ -7,3 +7,4 @@ scion/build
 scion/web/dist
 site
 docs
+.toolchain/

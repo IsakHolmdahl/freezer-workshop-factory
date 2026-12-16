@@ -28,10 +28,12 @@ Windows (PowerShell; runs everything inside WSL2, see
 .\setup.ps1
 ```
 
-You need Docker (Compose v2 >= 2.24), git, make, Go >= 1.26, Node.js with npm,
-and Python 3.10+. `make setup` creates `.venv` itself and tells you how to install
-anything that is missing. On Windows these live in the WSL2 distribution, and the
-checkout must be in the WSL filesystem.
+You need Docker (Compose v2 >= 2.24), git, make and curl. `make setup` takes care
+of the rest without sudo: it uses Python 3.10+, Go and Node.js when your machine has
+new enough versions, and otherwise downloads them into `.toolchain/` in this
+checkout (see [setup steps](docs/setup-steps.md#go-and-nodejs-for-the-scion-build)).
+On Windows everything runs in the WSL2 distribution, and the checkout must be in
+the WSL filesystem.
 
 Setup walks you through everything and can be run again at any time; finished
 steps are skipped:

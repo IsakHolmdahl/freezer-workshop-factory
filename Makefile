@@ -33,11 +33,15 @@ help:
 	@echo 'Linux, macOS and Windows (WSL2: run .\\setup.ps1 in PowerShell first).'
 	@echo 'Choose Python with PYTHON=python3.12. See docs/setup-steps.md for standalone steps.'
 
-ifeq ($(shell command -v "$(PYTHON)" >/dev/null 2>&1 || test -x "$(VENV_PYTHON)"; echo $$?),0)
+# A Python >= 3.10 for .venv: found on PATH, else the existing .venv, else installed by uv
+# into .toolchain/ (scripts/bootstrap-python.sh). Only without any of these: Docker Python.
+BOOTSTRAP_PYTHON = sh scripts/bootstrap-python.sh "$(PYTHON)" "$(origin PYTHON)" "$(VENV_PYTHON)"
+
+ifeq ($(shell $(BOOTSTRAP_PYTHON) --check >/dev/null 2>&1; echo $$?),0)
 venv:
 	@if [ ! -x "$(VENV_PYTHON)" ] || [ ! -f "$(VENV_STAMP)" ] || \
 	    [ scripts/requirements.txt -nt "$(VENV_STAMP)" ] || [ setup.py -nt "$(VENV_STAMP)" ]; then \
-	    if command -v "$(PYTHON)" >/dev/null 2>&1; then bootstrap="$(PYTHON)"; else bootstrap="$(VENV_PYTHON)"; fi; \
+	    bootstrap=$$($(BOOTSTRAP_PYTHON)) || exit 1; \
 	    "$$bootstrap" setup.py --venv-only && touch "$(VENV_STAMP)"; \
 	fi
 

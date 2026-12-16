@@ -3,10 +3,10 @@
 set -eu
 
 if ! command -v docker >/dev/null 2>&1; then
-    printf '%s\n' 'Python is missing. Install Python 3.10+ or Docker, then run make again.' >&2
+    printf '%s\n' 'Python 3.10+ is missing. Install it or Docker, then run make again.' >&2
     exit 1
 fi
-printf '%s' 'Python is missing. Run this command using Docker python:3.12-alpine? [y/N] '
+printf '%s' 'Python 3.10+ is missing. Run this command using Docker python:3.12-alpine? [y/N] '
 if ! read -r answer; then
     printf '\n%s\n' 'No response received. Install Python 3.10+ and retry.' >&2
     exit 1

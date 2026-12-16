@@ -20,6 +20,7 @@ except ModuleNotFoundError:  # imported as steps.prerequisites: scripts/ is alre
 
 import factory_env as fe
 import scion_source
+import toolchain
 from steps import ui
 from steps.common import Context, StepError, StepResult, cli
 
@@ -28,10 +29,7 @@ HINTS = {
               "Windows: Docker Desktop with WSL integration enabled for this distribution)",
     "git": "Install git (Ubuntu/WSL: sudo apt install git, macOS: xcode-select --install)",
     "make": "Install make (Ubuntu/WSL: sudo apt install make, macOS: xcode-select --install)",
-    "go": "Install Go >= 1.26: https://go.dev/doc/install",
-    "npm": "Install Node.js 22 + npm: https://nodejs.org/en/download",
 }
-MIN_GO = (1, 26)
 MIN_COMPOSE = (2, 24)
 
 
@@ -99,10 +97,23 @@ def check_tools() -> None:
     if missing:
         raise StepError(f"missing tools: {', '.join(missing)}",
                         [HINTS[tool] for tool in missing] + ["open a NEW terminal so the PATH is updated"])
-    if fe.which("go"):
-        found = _version(fe.run(["go", "version"]).stdout)
-        if found is None or found < MIN_GO:
-            raise StepError(f"Go {MIN_GO[0]}.{MIN_GO[1]} or newer is required", [HINTS["go"]])
+
+
+def ensure_toolchain(ctx) -> None:
+    """Go and Node.js for the Scion build: use the machine's, or download them into .toolchain/."""
+    if ctx.dry_run:
+        needed = toolchain.missing()
+        if needed:
+            ctx.log(f"would download {', '.join(needed)} into {toolchain.TOOLCHAIN}")
+        return
+    try:
+        installed = toolchain.ensure(log=ui.info)
+    except toolchain.ToolchainError as error:
+        raise StepError(str(error), ["check internet/proxy access to dl.google.com and nodejs.org, then rerun setup",
+                                     "or install Go >= 1.26 (https://go.dev/doc/install) and Node.js >= 20 "
+                                     "(https://nodejs.org/en/download) yourself"]) from None
+    if installed:
+        ui.info(f"installed {', '.join(installed)} into {toolchain.TOOLCHAIN} (used only by setup)")
 
 
 def check_docker() -> None:
@@ -133,6 +144,7 @@ def run(ctx: Context, **options) -> StepResult:
     ensure_jq(ctx)
     check_tools()
     check_docker()
+    ensure_toolchain(ctx)
     if ctx.dry_run:
         ctx.log("would run: git submodule update --init scion")
         scion_source.ensure_source(dry_run=True)

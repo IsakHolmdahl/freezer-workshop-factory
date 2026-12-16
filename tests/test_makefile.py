@@ -16,7 +16,8 @@ def checkout(tmp_path):
     root = Path(__file__).resolve().parents[1]
     (tmp_path / "Makefile").write_text((root / "Makefile").read_text())
     (tmp_path / "scripts").mkdir()
-    (tmp_path / "scripts/docker-python.sh").write_text((root / "scripts/docker-python.sh").read_text())
+    for script in ("docker-python.sh", "bootstrap-python.sh"):
+        (tmp_path / "scripts" / script).write_text((root / "scripts" / script).read_text())
     (tmp_path / "scripts/requirements.txt").write_text("")
     (tmp_path / "setup.py").write_text(
         "import pathlib, sys\n"
@@ -111,3 +112,37 @@ def test_missing_python_offers_docker_and_requires_acceptance(checkout, answer):
     else:
         assert result.returncode != 0
         assert not (checkout / "docker-args").exists()
+
+
+def bootstrap(checkout, *args, path=None):
+    env = {**os.environ, "PATH": path} if path else None
+    return subprocess.run(["sh", "scripts/bootstrap-python.sh", *args], cwd=checkout, env=env,
+                          text=True, capture_output=True)
+
+
+def test_bootstrap_uses_a_chosen_python_whose_path_has_spaces(checkout):
+    spaced = checkout / "with space"
+    spaced.mkdir()
+    (spaced / "python").symlink_to(sys.executable)
+    result = bootstrap(checkout, str(spaced / "python"), "command line")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == str(spaced / "python")
+
+
+def test_bootstrap_skips_old_python_and_falls_back_to_the_venv(checkout):
+    fakebin = checkout / "fakebin"
+    fakebin.mkdir()
+    for name in ("python3", "python3.10", "python3.11", "python3.12", "python3.13", "python3.14"):
+        (fakebin / name).write_text("#!/bin/sh\nexit 1\n")  # behaves like Python 3.9
+        (fakebin / name).chmod(0o755)
+    venv = checkout / ".venv/bin/python"
+    venv.parent.mkdir(parents=True)
+    venv.symlink_to(sys.executable)
+    path = f"{fakebin}:{os.environ['PATH']}"
+    result = bootstrap(checkout, "python3", "default", str(venv), path=path)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == str(venv)
+
+
+def test_bootstrap_does_not_replace_a_missing_chosen_python(checkout):
+    assert bootstrap(checkout, "--check", "missing-python", "command line").returncode == 1
