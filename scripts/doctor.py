@@ -24,6 +24,7 @@ import requests
 
 import factory_env as fe
 import scion_settings
+import prebuilt
 import toolchain
 from deployments.base import DeployError
 from deployments.stack import MIN_COMPOSE_VERSION, check_version, core_stack
@@ -66,7 +67,12 @@ def check_tools():
         results.append(Result(OK if path else FAIL, f"{tool} installed", path or "not found",
                               [] if path else [hint]))
     # Go and Node.js only build Scion; setup downloads them into .toolchain/ when missing.
+    # With the prebuilt Scion binary (asf.yaml prebuilt.scion) they are not needed at all.
     missing = toolchain.missing()
+    if missing and prebuilt.scion_enabled():
+        results.append(Result(OK, "Go and Node.js for the Scion build",
+                              "not needed: setup installs the prebuilt Scion binary"))
+        return results
     results.append(Result(OK if not missing else FAIL, "Go and Node.js for the Scion build",
                           ", ".join(f"{t}: {fe.which(t)}" for t in ("go", "node")) if not missing
                           else f"missing or too old: {', '.join(missing)}",

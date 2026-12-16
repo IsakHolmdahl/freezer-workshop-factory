@@ -18,8 +18,14 @@ Linux and macOS:
 
 ```bash
 git clone --recurse-submodules <this repo> && cd <repo>
+make prepare   # optional, ahead of time: downloads images and Scion, needs no secrets
 make setup
 ```
+
+`make prepare` fetches everything setup needs except your credentials: the Python
+environment, the Docker images and the Scion binary (see
+[before the workshop](docs/setup-steps.md#before-the-workshop-make-prepare)). Run it the
+day before; `make setup` then only asks for the model provider key and the GitHub token.
 
 Windows (PowerShell; runs everything inside WSL2, see
 [platforms](docs/setup-steps.md#platforms)):
@@ -29,9 +35,12 @@ Windows (PowerShell; runs everything inside WSL2, see
 ```
 
 You need Docker (Compose v2 >= 2.24), git, make and curl. `make setup` takes care
-of the rest without sudo: it uses Python 3.10+, Go and Node.js when your machine has
-new enough versions, and otherwise downloads them into `.toolchain/` in this
-checkout (see [setup steps](docs/setup-steps.md#go-and-nodejs-for-the-scion-build)).
+of the rest without sudo: it uses Python 3.10+ when your machine has it, and otherwise
+downloads it into `.toolchain/` in this checkout. Scion and the agent images come
+prebuilt from this repository's CI ([prebuilt artifacts](docs/setup-steps.md#prebuilt-images-and-scion-binary));
+only when they cannot be fetched does setup build them, with Go and Node.js from your
+machine or downloaded into `.toolchain/` (see
+[setup steps](docs/setup-steps.md#go-and-nodejs-for-the-scion-build)).
 On Linux it also adds Docker's buildx plugin to `~/.docker/cli-plugins` when your
 Docker install lacks it.
 On Windows everything runs in the WSL2 distribution, and the checkout must be in
@@ -46,10 +55,11 @@ steps are skipped:
    pick another provider (see [model provider](docs/setup-steps.md#model-provider)).
 2. Services: MLflow, Kata and telemetry in Docker Compose, then one small test
    call to each of the `small`/`medium`/`large` endpoints.
-3. Scion: builds the CLI, Hub and web UI from the `scion/` submodule and installs
-   the `scion` command.
-4. Agent images: the Scion base image, `asf-opencode` and its tool variants
-   (pnpm, Python).
+3. Scion: installs the `scion` command (CLI, Hub and web UI), downloaded prebuilt
+   for the `scion/` submodule's commit, or built from it when there is none.
+4. Agent images: pulls `asf-opencode` (or the tool variant you chose) from
+   `ghcr.io/isakholmdahl`, or builds the Scion base image, `asf-opencode` and its
+   tool variants (pnpm, Python) when the pull fails.
 5. Start: writes `~/.scion/settings.yaml` and starts the local Hub and broker.
 6. Publish: optional GitHub PAT for the agents, roles (templates), skills, harness
    configs and Hub settings.
@@ -85,7 +95,8 @@ make doctor               # check the installation; every problem comes with a f
 make doctor-fix           # also apply the safe automatic repairs
 make start                # start or update the services, Hub and broker
 make setup-services       # after changing the provider, models or key
-make setup-images         # rebuild the agent images
+make setup-images         # pull (or rebuild) the agent images
+make setup SETUP_ARGS="--build-images --build-scion"   # build locally, no prebuilt artifacts
 make setup-publish        # republish roles, skills and Hub settings
 make cleanup              # remove what setup created (data volumes only when ticked)
 scion server status|stop|start
@@ -95,7 +106,7 @@ scion server status|stop|start
 
 | File | Holds |
 |---|---|
-| `asf.yaml` | Committed defaults: model provider and endpoint models, ports, default harness |
+| `asf.yaml` | Committed defaults: model provider and endpoint models, ports, default harness, prebuilt artifacts |
 | `asf.local.yaml` | Your overrides, same structure (gitignored) |
 | `.env.secrets` | `MODEL_PROVIDER_API_KEY`, Kata token, your identity (gitignored) |
 | `.env` | Generated from `asf.yaml` for Docker Compose |

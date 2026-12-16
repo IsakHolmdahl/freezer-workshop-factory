@@ -26,9 +26,10 @@ def no_live_side_effects(monkeypatch):
     monkeypatch.setattr(os, "system", forbidden)
 
 
-def ctx(dry_run=False):
+def ctx(dry_run=False, cfg=None):
     lines = []
-    return Context(adapter=None, cfg={}, dry_run=dry_run, log=lines.append), lines
+    cfg = {"prebuilt": {"scion": False}} if cfg is None else cfg
+    return Context(adapter=None, cfg=cfg, dry_run=dry_run, log=lines.append), lines
 
 
 def completed(stdout="", returncode=0, stderr=""):
@@ -229,3 +230,17 @@ def test_jq_missing_does_not_install_without_consent(monkeypatch, mode):
     else:
         with pytest.raises(StepError):
             prerequisites.ensure_jq(context)
+
+
+def test_prebuilt_scion_needs_no_go_or_node(healthy, monkeypatch):
+    monkeypatch.setattr(prerequisites.toolchain, "missing", lambda: ["go", "node"])
+    monkeypatch.setattr(prerequisites.toolchain, "ensure",
+                        lambda **kw: pytest.fail("prebuilt Scion must not download Go or Node.js"))
+    prerequisites.run(ctx(cfg={"prebuilt": {"scion": True}})[0])
+
+
+def test_forced_toolchain_downloads_even_with_prebuilt_scion(healthy, monkeypatch):
+    calls = []
+    monkeypatch.setattr(prerequisites.toolchain, "ensure", lambda **kw: calls.append(kw) or ["go"])
+    prerequisites.ensure_toolchain(ctx(cfg={})[0], force=True)
+    assert len(calls) == 1

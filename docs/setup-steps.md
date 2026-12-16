@@ -133,6 +133,87 @@ Agents never see the provider key. They get `AGENT_GATEWAY_URL`,
 `AGENT_GATEWAY_TYPE` and `AGENT_GATEWAY_API_KEY` (a placeholder for the keyless
 local gateway) from the Hub; see [opencode-harness.md](opencode-harness.md).
 
+## Before the workshop: make prepare
+
+`make prepare` downloads everything `make setup` would, and needs no secrets, so it
+can run the day before (or over good Wi-Fi):
+
+1. the Python environment (`.venv`) and the prerequisite checks (Docker, Compose,
+   buildx, jq, the Scion source at `SCION_SOURCE_REF`);
+2. `.env` for Docker Compose (no secrets in it);
+3. the Compose service images (`docker compose pull --ignore-buildable`: Kata,
+   PostgreSQL, RustFS, telemetry) and the prebuilt MLflow and run exporter images;
+4. the agent image of `scion.default_harness_config` (`--variants all` for every
+   tool variant);
+5. the Scion binary for this machine, into `.cache/prebuilt/` (setup installs it).
+
+Whatever cannot be fetched (no prebuilt artifact for a checkout with local changes,
+prebuilt switched off in `asf.yaml`, no network to GHCR or GitHub) is built right then,
+so that setup does not have to; `make prepare PREPARE_ARGS=--no-build` only reports it.
+It ends with a summary and exits non-zero when something is not ready. Running it
+again is cheap: present images and a cached binary are not downloaded again.
+
+On the day, `make setup` asks only for the model provider key and the GitHub token
+and finds the rest on the machine; nothing is compiled or built.
+
+## Prebuilt images and Scion binary
+
+`.github/workflows/build.yml` publishes what setup would otherwise build on every
+laptop, on every push to `main` (and on version tags and manual runs):
+
+| Artifact | Where | Tags / name |
+|---|---|---|
+| All images: `mlflow-full`, `asf-run-exporter`, `scion-core-base`, `scion-base`, `asf-opencode`, `asf-opencode-pnpm`, `-python`, `-pnpm-python` | `ghcr.io/isakholmdahl/<image>` (public), linux/amd64 and linux/arm64 | `src-<hash>`, `sha-<commit>`, `latest` on main, the version on `v*` tags |
+| Scion binary (CLI, Hub, web UI embedded) for linux/darwin × amd64/arm64 | GitHub release `scion-<scion commit>` of this repository | `scion-<os>-<arch>.gz`, `SHA256SUMS` |
+
+`src-<hash>` is the **source tag**: a hash of the Git tree of the image's build
+context, its Dockerfile, build arguments and its base image's source tag
+(`scripts/image_plan.py`). Every checkout whose image sources match a commit CI built
+computes the same tag, on any branch, so setup pulls exactly the image its sources
+describe. `.venv/bin/python scripts/prebuilt.py status` shows the tags of this checkout,
+`scripts/ci-images.py source-tags` the same from CI's side. CI re-tags an image whose
+source tag is already published instead of building it again, and builds one Scion
+release per Scion commit.
+
+What setup does with them:
+
+- `build_images` pulls the image of `scion.default_harness_config` for the Docker
+  host's platform and tags it with the names a local build gives it
+  (`ghcr.io/isakholmdahl/asf-opencode:latest`, `asf-opencode:latest`). When the pull
+  fails it builds as before, starting from the prebuilt `scion-base` when that one can
+  still be pulled (only `asf-opencode` and its tool layers are built then).
+- `services` pulls the prebuilt `mlflow-full` and `asf-run-exporter`, tags them as the
+  Compose services name them and starts Compose without `--build`. A service image
+  that cannot be pulled is built by Compose as before.
+- `build_scion` downloads `scion-<os>-<arch>.gz` from the release `scion-<commit>`
+  (`prebuilt.github_repository`), checks it against `SHA256SUMS`, caches it in
+  `.cache/prebuilt/scion/` and installs it like a source build (shim, `scion-real`,
+  completion). An installed binary of the same commit is left alone. Without a release,
+  it builds from `scion/` (and only then needs Go and Node.js).
+
+A checkout with local changes in an image's sources (or in `scion/`) has no source
+tag, so that image or the Scion binary is built locally: your change is what runs.
+
+Switches, in `asf.local.yaml` (or `asf.yaml` for everyone):
+
+```yaml
+prebuilt:
+  images: false        # always build the images locally
+  scion: false         # always build Scion from ./scion
+  image_tag: v1.0.0    # pull this tag instead of the source tags (pin a release)
+  github_repository: IsakHolmdahl/freezer-workshop-factory   # where the Scion releases are
+```
+
+For one run: `make setup SETUP_ARGS="--build-images --build-scion"`, or
+`.venv/bin/python scripts/steps/build.py images --build`. The registry is
+`scion.image_registry`; a fork that publishes its own images sets it to
+`ghcr.io/<owner>` and `prebuilt.github_repository` to `<owner>/<repo>`. GHCR creates
+a new package as private: make each package public once (package settings, Change
+visibility) so attendees can pull without logging in.
+
+A pull that fails with `denied` while the package is public usually means a stale
+`ghcr.io` login in `~/.docker/config.json`: `docker logout ghcr.io` and run again.
+
 ## Make commands and the Python environment
 
 Run `make setup` from the repository root. Make prepares `.venv` using the existing
@@ -149,8 +230,10 @@ into `.toolchain/uv` (checksum verified) and installs Python 3.12 into
 
 ## Go and Node.js for the Scion build
 
+Only needed when Scion is built from source (no prebuilt binary, `prebuilt.scion: false`
+or `--build-scion`); with the prebuilt binary setup neither checks nor downloads them.
 The Scion build (`make -C scion all`) needs Go (the version in `scion/go.mod`) and
-Node.js >= 20 with npm. The prerequisites step uses the machine's own when they are
+Node.js >= 20 with npm. The build step uses the machine's own when they are
 new enough; otherwise `scripts/toolchain.py` downloads the official archives from
 dl.google.com and nodejs.org, checks their SHA-256 and unpacks them into
 `.toolchain/go` and `.toolchain/node`. Every setup script puts these first on PATH
@@ -178,14 +261,15 @@ it: install Python 3.10+ on the host for a Hub that keeps running.
 
 | Command | Purpose |
 |---|---|
-| `make setup` | Guided installation |
-| `make start` | Start or update everything after setup: `compose up --build` for the services (applies changed images, services and settings even when all are healthy), then the Hub and broker |
+| `make prepare` | Before the workshop: Python environment, prerequisite checks, service and agent images, Scion binary; no secrets (`PREPARE_ARGS=--no-build`, `--variants all`) |
+| `make setup` | Guided installation (`SETUP_ARGS="--build-images --build-scion"` builds instead of fetching prebuilt) |
+| `make start` | Start or update everything after setup: pulls the prebuilt service images (or `compose up --build` when that fails), applies changed images, services and settings even when all are healthy, then starts the Hub and broker |
 | `make setup-auto` | Accept setup defaults |
 | `make setup-dry-run` | Preview all setup steps |
 | `make setup-services` | Configuration, core services and the model endpoint check |
-| `make setup-scion` | Choose CLI location and build Scion |
+| `make setup-scion` | Choose CLI location and install Scion (prebuilt download, else built from source) |
 | `make setup-cli` | Install/update the shim, shell extensions and completion config without building Scion |
-| `make setup-images` | Build the OpenCode agent images |
+| `make setup-images` | Pull the OpenCode agent image (built locally when the pull fails) |
 | `make setup-start` | Write Scion settings and start the local Hub and broker |
 | `make setup-github` | Configure agent PAT and publish Hub settings |
 | `make setup-github-rotate` | Replace agent PAT and publish Hub settings |
@@ -357,13 +441,13 @@ In the order `make setup` runs them:
 
 | Step (`scripts/steps/`) | What it does | Needs Scion | Examples |
 |---|---|---|---|
-| `prerequisites.py` | Checks the platform (native Windows and checkouts under `/mnt/<drive>` are refused with the fix), Docker, Compose >= 2.24, git, make and jq; installs Docker buildx into `~/.docker/cli-plugins` when missing or broken (Linux); downloads Go and Node.js into `.toolchain/` when missing or too old; initialises the Scion submodule if it is missing | no | `prerequisites.py --dry-run` |
+| `prerequisites.py` | Checks the platform (native Windows and checkouts under `/mnt/<drive>` are refused with the fix), Docker, Compose >= 2.24, git, make and jq; installs Docker buildx into `~/.docker/cli-plugins` when missing or broken (Linux); downloads Go and Node.js into `.toolchain/` when missing or too old (only with `prebuilt.scion: false`); initialises the Scion submodule if it is missing | no | `prerequisites.py --dry-run` |
 | `configuration.py` | Writes `.env` (for Compose) and `.env.secrets`: model provider and its API key, admin identity, Kata token. Saves a provider choice in `asf.local.yaml` | no | `configuration.py --yes` |
-| `services.py` | Creates the external Docker network if missing, then starts MLflow, Kata and telemetry with `compose.yaml` (`deployments/stack.start_core`); waits until healthy | no | `services.py --no-build` |
+| `services.py` | Creates the external Docker network if missing, pulls the prebuilt MLflow and run exporter images, then starts MLflow, Kata and telemetry with `compose.yaml` (`deployments/stack.start_core`, `--build` only for images it could not pull); waits until healthy | no | `services.py --no-build`; `services.py --build-images` |
 | `copilot.py` | Only for `mlflow.provider: github_copilot`: logs MLflow in to GitHub Copilot by browser device login, a pasted token or an editor's Copilot login; skipped with `--yes` ([details](#github-copilot)) | no | `copilot.py --replace`, `copilot.py --token-stdin` |
 | `endpoints.py` | Seeds the MLflow gateway (provider key, endpoint models), then probes each agent gateway model with one small call; asks before continuing if one fails | no | `endpoints.py --yes` |
 | `scion_cli.py` | Before the build, finds Scion on `PATH` and in `~/.local/bin`, `~/.config/scion/`, `/usr/local/bin` and the configured location. Asks where to install, saves `scion.install_path`, offers duplicate cleanup | no | `scion_cli.py --dry-run` |
-| `build.py` | `scion`: Scion CLI, Hub and web UI from the submodule; installs the ASF CLI shim at the selected location and the upstream binary alongside it as `scion-real`. `images`: the base image, `asf-opencode` and its tool variants | no | `build.py scion --install-path ~/.local/bin/scion`; `build.py images --dry-run` |
+| `build.py` | `scion`: the prebuilt Scion binary (CLI, Hub, web UI) of the submodule's commit, else built from the submodule; installs the ASF CLI shim at the selected location and the upstream binary alongside it as `scion-real`. `images`: pulls the prebuilt agent image, else builds the base image, `asf-opencode` and its tool variants ([prebuilt](#prebuilt-images-and-scion-binary)) | no | `build.py scion --install-path ~/.local/bin/scion`; `build.py images --dry-run`; `build.py images --build` |
 | `testcontainers.py` | Experimental rootless Docker socket for Testcontainers tests in agents (Linux); off by default and not offered by the setup menu or `--yes`: run `./setup.py --only testcontainers` | yes | `testcontainers.py --yes` |
 | `scion_settings_step.py` | Writes `~/.scion/settings.yaml` atomically, 0600: Hub endpoint, identity, default harness, shared dirs, telemetry, Testcontainers socket | yes | `scion_settings_step.py --dry-run` |
 | `scion_start.py` | Runs `scion server start` (Hub, hosted broker, web UI) and waits until the Hub answers. A running Hub is skipped | yes | `scion_start.py` |

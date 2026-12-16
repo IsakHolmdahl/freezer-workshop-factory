@@ -44,6 +44,10 @@ def core_fakes(monkeypatch, *, healthy_before=False, healthy_after=True):
 
     monkeypatch.setattr(services, "start_core", fake_start)
     monkeypatch.setattr(services, "core_healthy", lambda cfg, **kw: state["healthy"])
+    # No prebuilt service images: Compose builds them (pull paths: test_services_* below).
+    monkeypatch.setattr(services, "core_stack", lambda cfg: "stack")
+    state["fetched"] = [services.prebuilt.Fetched("mlflow-full", None, "offline")]
+    monkeypatch.setattr(services.prebuilt, "fetch_compose_images", lambda stack, **kw: state["fetched"])
     return state
 
 
@@ -73,6 +77,22 @@ def test_services_force_starts_even_when_healthy(monkeypatch):
     state = core_fakes(monkeypatch, healthy_before=True)
     ctx, _ = make_ctx(None)
     assert services.run(ctx, force=True).status == "done"
+    assert state["started"] == [(True, False)]
+
+
+def test_services_skip_compose_build_when_prebuilt_images_pulled(monkeypatch):
+    state = core_fakes(monkeypatch)
+    state["fetched"] = [services.prebuilt.Fetched("mlflow-full", "r/mlflow-full:src-1"),
+                        services.prebuilt.Fetched("asf-run-exporter", "r/asf-run-exporter:src-2")]
+    assert services.run(make_ctx(None)[0]).status == "done"
+    assert state["started"] == [(False, False)]
+
+
+def test_services_build_images_option_does_not_pull(monkeypatch):
+    state = core_fakes(monkeypatch)
+    monkeypatch.setattr(services.prebuilt, "fetch_compose_images",
+                        lambda stack, **kw: pytest.fail("--build-images must not pull"))
+    assert services.run(make_ctx(None)[0], build_images=True).status == "done"
     assert state["started"] == [(True, False)]
 
 

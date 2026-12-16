@@ -26,7 +26,7 @@ def checkout(tmp_path):
         "p = pathlib.Path('.venv/bin/python')\n"
         "p.parent.mkdir(parents=True, exist_ok=True)\n"
         "if not p.exists(): p.symlink_to(sys.executable)\n")
-    for name in ("setup", "doctor", "cleanup", "scion_install"):
+    for name in ("setup", "doctor", "cleanup", "scion_install", "prepare"):
         (tmp_path / f"scripts/{name}.py").write_text(
             "import json, sys\nprint(json.dumps(sys.argv[1:]))\n")
     return tmp_path
@@ -38,7 +38,7 @@ def run_make(checkout, *args):
 
 
 @pytest.mark.parametrize(("target", "expected"), [
-    ("setup", []), ("setup-auto", ["--yes"]),
+    ("prepare", []), ("setup", []), ("setup-auto", ["--yes"]),
     ("setup-dry-run", ["--yes", "--dry-run"]),
     ("setup-services", ["--only", "configuration,services,copilot,endpoints"]),
     ("setup-start", ["--only", "scion_settings,scion_start"]),
@@ -146,3 +146,10 @@ def test_bootstrap_skips_old_python_and_falls_back_to_the_venv(checkout):
 
 def test_bootstrap_does_not_replace_a_missing_chosen_python(checkout):
     assert bootstrap(checkout, "--check", "missing-python", "command line").returncode == 1
+
+
+def test_setup_args_pass_build_flags(checkout):
+    output = run_make(checkout, "setup", "SETUP_ARGS=--build-images --build-scion")
+    assert json.loads(output) == ["--build-images", "--build-scion"]
+    output = run_make(checkout, "setup-images", "SETUP_ARGS=--build-images")
+    assert json.loads(output) == ["--only", "build_images", "--build-images"]
