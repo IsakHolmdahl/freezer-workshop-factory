@@ -178,8 +178,8 @@ KEYLESS_PROVIDERS = ("ollama", "github_copilot")
 
 
 def model_provider(cfg=None):
-    """MLflow AI Gateway provider behind the endpoints (anthropic, openai, openai_compatible, ...)."""
-    return str(get("mlflow.provider", "anthropic", cfg) or "anthropic")
+    """MLflow AI Gateway provider behind the endpoints (openrouter, anthropic, openai, openai_compatible, ...)."""
+    return str(get("mlflow.provider", "openrouter", cfg) or "openrouter")
 
 
 def provider_needs_key(cfg=None):

@@ -61,7 +61,7 @@ def test_every_step_module_exists_and_exposes_run():
 
 def test_menu_tasks_are_used_by_some_step():
     used = {step.task for step in orchestrator.STEPS.values() if step.task}
-    assert used == set(orchestrator.TASKS)
+    assert used == set(orchestrator.TASKS) | {"experimental"}
 
 
 def test_steps_for_tasks_wraps_prerequisites_and_final_check():
@@ -122,7 +122,7 @@ def test_skip_without_yes_selects_all_remaining_steps_without_menu(monkeypatch):
     monkeypatch.setattr(orchestrator.sys.stdin, "isatty", lambda: False, raising=False)
     parser, args = parse(["--skip", "build_images"])
     assert orchestrator.select_steps(args, parser) == [
-        name for name in orchestrator.STEPS if name != "build_images"]
+        name for name in orchestrator.STEPS if name not in ("build_images", "testcontainers")]
 
 
 # --- execution ------------------------------------------------------------
@@ -186,18 +186,22 @@ def test_main_reports_interrupt_as_130(monkeypatch):
 
 # --- menu and services task (ported from the old test_task_menu) -----------------
 
-def test_menu_moves_cross_project_to_shim_and_keeps_experimental_docker_unticked(monkeypatch):
+def test_menu_moves_cross_project_to_shim_and_offers_nothing_experimental(monkeypatch):
     seen = []
     monkeypatch.setattr(orchestrator.ui, "checkbox", lambda message, choices: seen.append(choices) or ["services"])
     assert orchestrator.choose_tasks() == ["services"]
     titles = [choice[1] for choice in seen[0]]
     assert titles == list(orchestrator.TASKS)
-    ticked = {value for _, value, checked in seen[0] if checked}
-    assert ticked == set(orchestrator.TASKS) - orchestrator.OPTIONAL_TASKS
-    assert "testcontainers" not in ticked
+    assert all(checked for _, _, checked in seen[0])
+    assert "testcontainers" not in titles
+    assert not any("experimental" in title.lower() for title in orchestrator.TASKS.values())
     assert "cross-project" not in titles
     assert "cross_project" not in orchestrator.STEPS
-    assert "experimental" in orchestrator.TASKS["testcontainers"]
+
+
+def test_yes_never_runs_experimental_steps():
+    assert "testcontainers" not in orchestrator.steps_for_tasks(list(orchestrator.TASKS))
+    assert orchestrator.STEPS["testcontainers"].task == "experimental"
 
 
 def test_services_task_runs_services_and_endpoints(monkeypatch):

@@ -557,7 +557,7 @@ def check_scion_settings(values):
                               str(sock) if ok else f"missing {sock}",
                               [] if ok else [
                                   ".venv/bin/python scripts/testcontainers-docker.py enable",
-                                  "or run ./setup.py (tick: Rootless Docker for Testcontainers)"]))
+                                  "or turn it off: .venv/bin/python scripts/testcontainers-docker.py disable"]))
     return results
 
 

@@ -65,21 +65,47 @@ def _snapshot() -> dict:
             for path in (fe.LOCAL_CONFIG_FILE, fe.ENV_FILE, fe.SECRETS_FILE)}
 
 
-# Providers offered in the prompt; any MLflow AI Gateway provider name works in asf.local.yaml.
+# Providers offered in the prompt, recommended first; any MLflow AI Gateway provider name
+# works in asf.local.yaml.
 PROVIDERS = {
+    "openrouter": "OpenRouter (recommended: one key for Claude, GPT, Gemini and more)",
     "anthropic": "Anthropic API (Claude models)",
     "openai": "OpenAI API",
     "gemini": "Google Gemini API",
-    "openrouter": "OpenRouter",
     "openai_compatible": "Any OpenAI-compatible endpoint (asks for its base URL)",
     "ollama": "Ollama on this machine (no key)",
     "github_copilot": "GitHub Copilot subscription (GitHub login instead of a key: make setup-copilot)",
 }
-# Copilot model IDs (dotted versions) for the endpoints, set when Copilot is picked
-# and the endpoints still name the asf.yaml defaults. Same defaults as ai-software-factory.
-COPILOT_ENDPOINTS = {"small": "claude-haiku-5.5", "medium": "claude-sonnet-5.5", "large": "claude-sonnet-5.5"}
+# Model IDs for the endpoints in each provider's own naming, written when that provider
+# is picked and the endpoints still name the asf.yaml defaults (OpenRouter's).
+PROVIDER_ENDPOINTS = {
+    "anthropic": {"small": "claude-haiku-5-5", "medium": "claude-sonnet-5-5", "large": "claude-opus-5-5"},
+    # Copilot uses dotted versions. Same defaults as ai-software-factory.
+    "github_copilot": {"small": "claude-haiku-5.5", "medium": "claude-sonnet-5.5", "large": "claude-sonnet-5.5"},
+}
 # Base URL asked for these providers; the default reaches the host from the MLflow container.
 API_BASE_DEFAULTS = {"openai_compatible": "", "ollama": "http://host.docker.internal:11434"}
+
+
+def _provider_choices(current: str) -> dict[str, str]:
+    """The current provider first (Enter keeps it), then the rest in PROVIDERS order."""
+    label = PROVIDERS.get(current, current)
+    return {current: f"{label} (current)", **{key: text for key, text in PROVIDERS.items() if key != current}}
+
+
+def _set_endpoint_defaults(provider: str) -> None:
+    """Point the endpoints at the provider's models unless the user already chose models."""
+    defaults = fe.get("mlflow.endpoints", {}, fe._load(fe.CONFIG_FILE))
+    if fe.get("mlflow.endpoints", {}, fe.config()) != defaults:
+        return
+    models = PROVIDER_ENDPOINTS.get(provider)
+    if models:
+        for size, model in models.items():
+            fe.set_local(f"mlflow.endpoints.{size}", model)
+        ui.info(f"saved {provider} model names under mlflow.endpoints in {fe.LOCAL_CONFIG_FILE.name}")
+    else:
+        ui.info(f"set the {provider} model names for small, medium and large under mlflow.endpoints in "
+                f"{fe.LOCAL_CONFIG_FILE.name}: the defaults are OpenRouter model IDs")
 
 
 def _ensure_model_provider(ctx: Context) -> None:
@@ -98,23 +124,17 @@ def _ensure_model_provider(ctx: Context) -> None:
         return
     ui.info("Which model provider should MLflow route the small/medium/large endpoints to?")
     current = fe.model_provider()
-    choices = {current: f"{PROVIDERS.get(current, current)} (current)",
-               **{key: text for key, text in PROVIDERS.items() if key != current}}
-    provider = ui.choose("Model provider", choices)
+    provider = ui.choose("Model provider", _provider_choices(current))
     if provider != current:
         fe.set_local("mlflow.provider", provider)
-        ui.info(f"saved mlflow.provider: {provider} in {fe.LOCAL_CONFIG_FILE.name}; "
-                "set the model names for it under mlflow.endpoints there")
+        ui.info(f"saved mlflow.provider: {provider} in {fe.LOCAL_CONFIG_FILE.name}")
+        _set_endpoint_defaults(provider)
     if provider in API_BASE_DEFAULTS and not fe.get("mlflow.api_base"):
         base = ui.ask(f"Base URL of the {provider} API, as seen from the MLflow container",
                       API_BASE_DEFAULTS[provider])
         if base:
             fe.set_local("mlflow.api_base", base.rstrip("/"))
     if provider == "github_copilot":
-        if provider != current and fe.get("mlflow.endpoints", {}, fe.config()) == fe.get("mlflow.endpoints", {}, fe._load(fe.CONFIG_FILE)):
-            for size, model in COPILOT_ENDPOINTS.items():
-                fe.set_local(f"mlflow.endpoints.{size}", model)
-            ui.info("saved Copilot model names under mlflow.endpoints in " + fe.LOCAL_CONFIG_FILE.name)
         ui.info("GitHub Copilot needs no API key; the copilot step (make setup-copilot) logs MLflow in")
         return
     if provider in fe.KEYLESS_PROVIDERS:

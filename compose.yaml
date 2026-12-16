@@ -131,7 +131,7 @@ services:
       # GitHub Copilot login (provider github_copilot); kept in the copilot-token volume.
       GITHUB_COPILOT_TOKEN_DIR: /var/lib/litellm-copilot
       # Model provider behind the gateway endpoints (asf.yaml mlflow.provider / api_base).
-      MLFLOW_GATEWAY_PROVIDER: ${MLFLOW_GATEWAY_PROVIDER:-anthropic}
+      MLFLOW_GATEWAY_PROVIDER: ${MLFLOW_GATEWAY_PROVIDER:-openrouter}
       MLFLOW_GATEWAY_API_BASE: ${MLFLOW_GATEWAY_API_BASE:-}
       # Backend store URI built from vars
       MLFLOW_BACKEND_STORE_URI: ${MLFLOW_BACKEND_STORE_URI:-postgresql://${POSTGRES_USER:-mlflow}:${POSTGRES_PASSWORD:-mlflow}@postgres:${PGPORT:-5432}/${POSTGRES_DB:-mlflow}}

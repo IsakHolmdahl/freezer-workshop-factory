@@ -39,7 +39,7 @@ def repo(tmp_path, monkeypatch):
 def test_doctor_config_flags_missing_files(repo):
     results = {r.title: r for r in doctor.check_config({})}
     assert results[".env exists"].status == doctor.FAIL
-    assert results["MODEL_PROVIDER_API_KEY set for provider anthropic"].status == doctor.FAIL
+    assert results["MODEL_PROVIDER_API_KEY set for provider openrouter"].status == doctor.FAIL
     assert results[".env matches asf.yaml"].status == doctor.WARN
     assert results["agent gateway configured"].status == doctor.OK
     assert results["KATA_AUTH_TOKEN set in .env.secrets"].status == doctor.FAIL
@@ -57,7 +57,7 @@ def test_seed_gateway_endpoint_overrides(monkeypatch):
     assert seed.endpoints()["small"] == {"x": 0.5, "y": 0.5}
 
 
-def test_scion_settings_first_start(tmp_path):
+def test_scion_settings_first_start(tmp_path, monkeypatch):
     import scion_settings
     import yaml
     path = tmp_path / "scion" / "settings.yaml"
@@ -101,7 +101,12 @@ def test_scion_settings_first_start(tmp_path):
     path.write_text(yaml.safe_dump(data))
     scion_settings.ensure(values, path)
     assert yaml.safe_load(path.read_text())["image_registry"] == fe.get("scion.image_registry")
-    # rootless Docker socket for Testcontainers is mounted when present
+    # rootless Docker socket for Testcontainers: off by default (experimental), so never mounted
+    assert "volumes" not in yaml.safe_load(path.read_text())["profiles"]["local"]
+    real_get = scion_settings.fe.get
+    monkeypatch.setattr(scion_settings.fe, "get", lambda key, *args: True if key == "testcontainers.enabled"
+                        else real_get(key, *args))
+    # once enabled, it is mounted when present
     import socket as sockmod
     import tempfile
     # A short path: macOS limits AF_UNIX socket paths to 104 bytes, pytest's tmp_path is longer.

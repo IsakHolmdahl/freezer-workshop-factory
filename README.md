@@ -42,7 +42,8 @@ steps are skipped:
 
 1. Prerequisites and configuration: `.env`, `.env.secrets`, your identity, and the
    **model provider** MLflow routes to, with its API key (the only credential setup
-   needs; see [model provider](docs/setup-steps.md#model-provider)).
+   needs). The default is OpenRouter: get a key at https://openrouter.ai/keys, or
+   pick another provider (see [model provider](docs/setup-steps.md#model-provider)).
 2. Services: MLflow, Kata and telemetry in Docker Compose, then one small test
    call to each of the `small`/`medium`/`large` endpoints.
 3. Scion: builds the CLI, Hub and web UI from the `scion/` submodule and installs
