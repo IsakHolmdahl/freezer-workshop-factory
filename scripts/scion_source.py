@@ -43,6 +43,19 @@ def ensure_source(*, dry_run=False, source=None):
     return True
 
 
+def restore_build_placeholders(source=None):
+    """`make web` deletes web/dist, including its tracked placeholder; restore what it deleted.
+
+    Keeps the checkout clean after a build, so its committed sources still identify the
+    prebuilt images and binary (scripts/prebuilt.py).
+    """
+    source = source or fe.SCION_SRC
+    deleted = fe.run(["git", "-C", str(source), "ls-files", "--deleted", "--", "web/dist"]).stdout.split()
+    if deleted:
+        fe.run(["git", "-C", str(source), "checkout", "--", *deleted])
+    return deleted
+
+
 if __name__ == "__main__":
     try:
         ensure_source()

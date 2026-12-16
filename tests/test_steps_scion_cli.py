@@ -86,8 +86,9 @@ def test_user_can_choose_another_location_and_build_uses_it(env):
     env.monkeypatch.setattr(ui, "choose", lambda prompt, choices: str(selected))
     calls = []
     env.monkeypatch.setattr(build, "_run", lambda argv, env: calls.append(argv))
+    env.monkeypatch.setattr(build, "ensure_toolchain", lambda ctx, force=False: None)
     scion_cli.run(ctx())
-    build.run_scion(ctx())
+    build.run_scion(ctx(), build=True)
     assert calls[0][-2:] == ["--install-path", str(selected)]
 
 

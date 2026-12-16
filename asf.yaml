@@ -16,9 +16,9 @@ scion:
   # Scion runs on this machine: `scion server start` (Hub, hosted Runtime Broker, web UI).
   hub_url: http://127.0.0.1:8080
   broker_url: http://127.0.0.1:9800
-  # Registry prefix images are tagged with and pulled from when not built locally
-  # (CI can publish there, see .github/workflows/build.yml).
-  image_registry: ghcr.io/dewire
+  # Registry prefix images are tagged with and pulled from (CI publishes every image
+  # there for linux/amd64 and linux/arm64, see .github/workflows/build.yml).
+  image_registry: ghcr.io/isakholmdahl
   # Where setup installs the scion CLI built from ./scion.
   install_path: ~/.local/bin/scion
   # Used for new agents from both the CLI and web UI; published to the Hub.
@@ -26,6 +26,21 @@ scion:
   default_harness_config: asf-opencode
   # Project shared directories every agent gets (/scion-volumes/<name>).
   shared_dirs: [scratchpad, build-cache]
+
+# Prebuilt artifacts setup fetches instead of building them on this machine (CI
+# publishes them, see .github/workflows/build.yml). When a fetch fails, or the sources
+# have local changes, setup builds locally as before. `make prepare` fetches them ahead.
+prebuilt:
+  # Agent and service images from scion.image_registry. false: always build locally
+  # (once: .venv/bin/python scripts/setup.py --build-images).
+  images: true
+  # Tag to pull. Empty: the source tag CI derives from the image sources (src-<hash>,
+  # published for every commit built on main). Set a release tag (e.g. v1.0.0) to pin.
+  image_tag: ""
+  # Scion binary (CLI, Hub, web UI) from this repository's GitHub releases
+  # (scion-<commit>). false: always build from ./scion (once: --build-scion).
+  scion: true
+  github_repository: IsakHolmdahl/freezer-workshop-factory
 
 # The OpenAI-compatible endpoint agents send model requests to. Agents only see
 # AGENT_GATEWAY_URL / AGENT_GATEWAY_TYPE / AGENT_GATEWAY_API_KEY, so the gateway

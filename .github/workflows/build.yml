@@ -1,8 +1,14 @@
 name: Build
 
-# Tests every change; builds all images. Pushes to the project's GitHub
-# Container Registry (ghcr.io/<owner>/<image>) on main, on version tags and on
-# manual runs. Image graph and build commands: scripts/ci-images.py.
+# Tests every change; builds all images and the Scion binaries. On main, on version
+# tags and on manual runs it publishes what `make setup` / `make prepare` fetch:
+# - every image, for linux/amd64 and linux/arm64, to the GitHub Container Registry
+#   (ghcr.io/<owner>/<image>), tagged sha-<commit>, src-<hash> (the source tag setup
+#   pulls), latest on main and the version on tags. Images whose source tag is already
+#   published are only re-tagged. Image graph and build commands: scripts/ci-images.py.
+# - the Scion binary (darwin/linux x amd64/arm64, web UI embedded) as assets of the
+#   GitHub release scion-<scion commit> (scripts/scion-release.py), once per Scion commit.
+# The GHCR packages must be public (they are linked to this public repository).
 on:
   push:
     branches: [main]
@@ -171,6 +177,7 @@ jobs:
         env:
           PLATFORMS: ${{ inputs.platforms || 'linux/amd64,linux/arm64' }}
           ONLY: ${{ inputs.images }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           .venv/bin/python scripts/ci-images.py build --push --platforms "$PLATFORMS" --only "$ONLY" \
             --registry "${{ steps.tags.outputs.registry }}" ${{ steps.tags.outputs.args }}
@@ -183,5 +190,71 @@ jobs:
             echo
             echo "Tags: \`${{ steps.tags.outputs.args }}\`" | sed 's/--tag //g'
             echo
-            .venv/bin/python scripts/ci-images.py list | sed 's/^/- /'
+            echo "Source tags (what make setup pulls):"
+            .venv/bin/python scripts/ci-images.py source-tags | sed 's/^/- /'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  scion-binaries:
+    name: Scion binaries
+    needs: [test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare configured Scion source
+        run: |
+          make venv
+          .venv/bin/python scripts/scion_source.py
+          echo "tag=$(.venv/bin/python scripts/scion-release.py tag)" >> "$GITHUB_OUTPUT"
+        id: source
+
+      # One release per Scion commit: skip the build when it is already published.
+      - name: Release exists
+        id: release
+        if: env.PUSH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.source.outputs.tag }}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-go@v5
+        if: steps.release.outputs.exists != 'true'
+        with:
+          go-version-file: scion/go.mod
+          cache-dependency-path: scion/go.sum
+
+      - uses: actions/setup-node@v4
+        if: steps.release.outputs.exists != 'true'
+        with:
+          node-version: "22"
+
+      # Pull requests build one target to check the build; pushes build every target.
+      - name: Build
+        if: steps.release.outputs.exists != 'true'
+        run: |
+          targets=linux-amd64
+          if [[ "$PUSH" == "true" ]]; then targets=linux-amd64,linux-arm64,darwin-amd64,darwin-arm64; fi
+          .venv/bin/python scripts/scion-release.py build --out dist --targets "$targets"
+          gunzip -c dist/scion-linux-amd64.gz > scion-check && chmod +x scion-check && ./scion-check version
+
+      - name: Publish release
+        if: env.PUSH == 'true' && steps.release.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.source.outputs.tag }}
+        run: |
+          ref=$(grep -E '^SCION_SOURCE_REF=' .env.template | cut -d= -f2)
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Scion ${ref} (${TAG#scion-})" --latest=false \
+            --notes "Prebuilt Scion ${ref} (commit $(git -C scion rev-parse HEAD)), web UI embedded, for make setup / make prepare. Built by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
