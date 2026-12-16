@@ -41,8 +41,9 @@ def healthy(monkeypatch, tmp_path):
     monkeypatch.setattr(prerequisites.fe, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(prerequisites.fe, "SCION_SRC", tmp_path)
     (tmp_path / "Makefile").write_text("all:\n")
+    monkeypatch.setattr(prerequisites.toolchain, "missing", lambda: [])
+    monkeypatch.setattr(prerequisites.toolchain, "ensure", lambda **kw: [])
     replies = {
-        ("go", "version"): completed("go version go1.26.1 linux/amd64\n"),
         ("docker", "info"): completed("27.0\n"),
         ("docker", "compose", "version"): completed("v2.29.1\n"),
     }
@@ -64,19 +65,44 @@ def test_all_present_is_skipped(healthy):
 
 
 def test_missing_tools_are_listed_with_hints(healthy, monkeypatch):
-    monkeypatch.setattr(prerequisites.fe, "which", lambda name: None if name in ("make", "npm") else "/x")
+    monkeypatch.setattr(prerequisites.fe, "which", lambda name: None if name in ("git", "make") else "/x")
     with pytest.raises(StepError) as error:
         prerequisites.run(ctx()[0])
-    assert "make, npm" in error.value.message
+    assert "git, make" in error.value.message
     assert any("apt install make" in line for line in error.value.fix)
     assert any("NEW terminal" in line for line in error.value.fix)
 
 
-def test_old_go_is_rejected(healthy):
-    healthy[("go", "version")] = completed("go version go1.25.3 linux/amd64\n")
+def test_go_and_node_are_not_required_tools(healthy, monkeypatch):
+    monkeypatch.setattr(prerequisites.fe, "which", lambda name: None if name in ("go", "npm", "node") else "/x")
+    assert prerequisites.run(ctx()[0]).status == "skipped"
+
+
+def test_missing_go_and_node_are_downloaded(healthy, monkeypatch):
+    calls = []
+    monkeypatch.setattr(prerequisites.toolchain, "ensure", lambda **kw: calls.append(kw) or ["go", "node"])
+    prerequisites.run(ctx()[0])
+    assert len(calls) == 1
+
+
+def test_dry_run_only_reports_the_toolchain_download(healthy, monkeypatch):
+    monkeypatch.setattr(prerequisites.toolchain, "missing", lambda: ["node"])
+    monkeypatch.setattr(prerequisites.toolchain, "ensure",
+                        lambda **kw: pytest.fail("dry run must not download"))
+    step_context, lines = ctx(dry_run=True)
+    prerequisites.run(step_context)
+    assert any("would download node" in line for line in lines)
+
+
+def test_failed_toolchain_download_has_manual_fix(healthy, monkeypatch):
+    def fail(**kw):
+        raise prerequisites.toolchain.ToolchainError("download failed: offline")
+
+    monkeypatch.setattr(prerequisites.toolchain, "ensure", fail)
     with pytest.raises(StepError) as error:
         prerequisites.run(ctx()[0])
-    assert "1.26" in error.value.message
+    assert "offline" in error.value.message
+    assert any("go.dev" in line for line in error.value.fix)
 
 
 def test_docker_permission_denied_has_group_fix(healthy):

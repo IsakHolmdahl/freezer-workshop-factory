@@ -180,6 +180,10 @@ def plan(cfg=None, *, has_docker=None) -> list[Part]:
     if venv:
         parts.append(Part("venv", "Remove the Python environment (.venv)", [str(venv[0])], "",
                           lambda: remove(ROOT / ".venv")))
+    tools = existing([ROOT / ".toolchain"])
+    if tools:
+        parts.append(Part("toolchain", "Remove the Go and Node.js setup downloaded (.toolchain)", [str(tools[0])],
+                          "", lambda: remove(ROOT / ".toolchain")))
     return parts
 
 
@@ -247,7 +251,7 @@ def choose_parts(parts: list[Part]) -> list[Part]:
     try:
         picked = ui.checkbox("What should be removed?",
                           [(part.title + (f"  (! {part.warning})" if part.warning else ""), part.key,
-                            not part.destructive and part.key != "venv") for part in parts])
+                            not part.destructive and part.key not in ("venv", "toolchain")) for part in parts])
     except ImportError:  # questionary lives in .venv; stay usable without it
         picked = [p.key for p in parts if input(f"Remove '{p.title}'? (y/N): ").strip().lower().startswith("y")]
     return [part for part in parts if part.key in picked]

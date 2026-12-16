@@ -14,6 +14,8 @@ from pathlib import Path
 import yaml
 from dotenv import dotenv_values, set_key
 
+import toolchain
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 SCION_SRC = ROOT / "scion"
@@ -25,6 +27,9 @@ SECRETS_FILE = ROOT / ".env.secrets"
 SECRETS_TEMPLATE = ROOT / ".env.secrets.template"
 COMPOSE_FILE = ROOT / "compose.yaml"
 COMPOSE_NETWORK = "ai-software-factory-network"
+
+# Go and Node.js that setup downloaded into .toolchain/ (see toolchain.py) come first on PATH.
+toolchain.activate()
 
 # One deployment: the Hub, its hosted Runtime Broker and the web UI run on this machine.
 DEPLOYMENTS = {

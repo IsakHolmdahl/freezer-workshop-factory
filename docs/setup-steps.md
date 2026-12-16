@@ -132,7 +132,25 @@ Run `make setup` from the repository root. Make prepares `.venv` using the exist
 It reuses the environment and refreshes dependencies when `scripts/requirements.txt`
 or `setup.py` changes. A missing environment is recreated automatically.
 
-If neither the selected Python nor an existing environment is available, Make
+`scripts/bootstrap-python.sh` picks the Python for `.venv`: `$(PYTHON)`, then
+`python3` and `python3.1x` on PATH (3.10 or newer only, so macOS's 3.9 is skipped),
+then an existing `.venv`. Without any of these it downloads [uv](https://docs.astral.sh/uv/)
+into `.toolchain/uv` (checksum verified) and installs Python 3.12 into
+`.toolchain/python`; no sudo and nothing outside the checkout. A Python chosen with
+`make PYTHON=...` is the only candidate.
+
+## Go and Node.js for the Scion build
+
+The Scion build (`make -C scion all`) needs Go (the version in `scion/go.mod`) and
+Node.js >= 20 with npm. The prerequisites step uses the machine's own when they are
+new enough; otherwise `scripts/toolchain.py` downloads the official archives from
+dl.google.com and nodejs.org, checks their SHA-256 and unpacks them into
+`.toolchain/go` and `.toolchain/node`. Every setup script puts these first on PATH
+(`factory_env` calls `toolchain.activate()`), so they are used only by setup and
+never change your shell. Linux, WSL2 and macOS on x86-64 and arm64.
+`make doctor-fix` downloads them too; `./cleanup.py` removes `.toolchain`.
+
+If no suitable Python can be found or downloaded (no curl), Make
 asks whether to run the command in `python:3.12-alpine`. Answering No or providing
 no input stops the command. Docker must be installed. The container installs its
 CLI/build tools, mounts the checkout and your home at their original paths, and
@@ -323,7 +341,7 @@ In the order `make setup` runs them:
 
 | Step (`scripts/steps/`) | What it does | Needs Scion | Examples |
 |---|---|---|---|
-| `prerequisites.py` | Checks the platform (native Windows and checkouts under `/mnt/<drive>` are refused with the fix), Docker, Compose >= 2.24, git, make, Go, npm and jq; initialises the Scion submodule if it is missing | no | `prerequisites.py --dry-run` |
+| `prerequisites.py` | Checks the platform (native Windows and checkouts under `/mnt/<drive>` are refused with the fix), Docker, Compose >= 2.24, git, make and jq; downloads Go and Node.js into `.toolchain/` when missing or too old; initialises the Scion submodule if it is missing | no | `prerequisites.py --dry-run` |
 | `configuration.py` | Writes `.env` (for Compose) and `.env.secrets`: model provider and its API key, admin identity, Kata token. Saves a provider choice in `asf.local.yaml` | no | `configuration.py --yes` |
 | `services.py` | Creates the external Docker network if missing, then starts MLflow, Kata and telemetry with `compose.yaml` (`deployments/stack.start_core`); waits until healthy | no | `services.py --no-build` |
 | `copilot.py` | Only for `mlflow.provider: github_copilot`: logs MLflow in to GitHub Copilot by browser device login, a pasted token or an editor's Copilot login; skipped with `--yes` ([details](#github-copilot)) | no | `copilot.py --replace`, `copilot.py --token-stdin` |
@@ -521,6 +539,7 @@ Parts, in removal order:
 | `cli` | the installed `scion` binary and build output | |
 | `config` | `.env` and `.env.secrets` | deletes the provider key and Kata token |
 | `venv` | `.venv` | unticked by default in the menu |
+| `toolchain` | `.toolchain` (Go, Node.js, uv and Python downloaded by setup) | unticked by default in the menu |
 
 Volumes are removed only when you tick them in the menu or pass `--volumes`.
 `--yes` alone never deletes data. Without Docker, the container parts are skipped

@@ -24,6 +24,7 @@ import requests
 
 import factory_env as fe
 import scion_settings
+import toolchain
 from deployments.base import DeployError
 from deployments.stack import MIN_COMPOSE_VERSION, check_version, core_stack
 from steps import scion_cli
@@ -59,13 +60,19 @@ def check_tools():
         "docker": "Install Docker: https://docs.docker.com/engine/install/ (macOS: Docker Desktop)",
         "git": "Install git (Ubuntu: sudo apt install git, macOS: xcode-select --install)",
         "make": "Install make (Ubuntu: sudo apt install make, macOS: xcode-select --install)",
-        "go": "Install Go >= 1.26: https://go.dev/doc/install",
-        "npm": "Install Node.js 22 + npm: https://nodejs.org/en/download",
     }
     for tool, hint in hints.items():
         path = fe.which(tool)
         results.append(Result(OK if path else FAIL, f"{tool} installed", path or "not found",
                               [] if path else [hint]))
+    # Go and Node.js only build Scion; setup downloads them into .toolchain/ when missing.
+    missing = toolchain.missing()
+    results.append(Result(OK if not missing else FAIL, "Go and Node.js for the Scion build",
+                          ", ".join(f"{t}: {fe.which(t)}" for t in ("go", "node")) if not missing
+                          else f"missing or too old: {', '.join(missing)}",
+                          [] if not missing else ["make doctor-fix  (downloads them into .toolchain/)"],
+                          autofix=None if not missing else
+                          lambda: f"installed {', '.join(toolchain.ensure())} into {toolchain.TOOLCHAIN}"))
     return results
 
 
