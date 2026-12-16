@@ -69,6 +69,17 @@ class ProvisionTest(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         os.environ.pop("SCION_MODEL", None)
+        self.deps = Path(self.tmp) / "opencode-deps"
+        deps = patch.object(provision, "PLUGIN_DEPS_DIR", str(self.deps))
+        deps.start()
+        self.addCleanup(deps.stop)
+
+    def make_image_deps(self):
+        """What the Dockerfile's npm install leaves in PLUGIN_DEPS_DIR."""
+        (self.deps / "node_modules/@opencode-ai/plugin").mkdir(parents=True)
+        deps = {"dependencies": {"@opencode-ai/plugin": "1.19.5"}}
+        (self.deps / "package.json").write_text(json.dumps(deps))
+        (self.deps / "package-lock.json").write_text(json.dumps({"packages": {"": deps}}))
 
     def run_provision(self, secrets=None, **kwargs):
         ctx = FakeContext(str(self.home), secrets, **kwargs)
@@ -172,6 +183,50 @@ class ProvisionTest(unittest.TestCase):
     def test_config_file_is_private(self):
         self.run_provision()
         self.assertEqual(self.config_file.stat().st_mode & 0o777, 0o600)
+
+    def test_plugin_deps_link_to_the_image(self):
+        self.make_image_deps()
+        self.run_provision()
+        config_dir = self.home / ".config/opencode"
+        link = config_dir / "node_modules"
+        self.assertEqual(os.readlink(link), str(self.deps / "node_modules"))
+        for name in provision.PLUGIN_DEP_FILES:
+            self.assertEqual((config_dir / name).read_text(), (self.deps / name).read_text())
+        # A restart on a newer image refreshes the package files and keeps the link.
+        (self.deps / "package.json").write_text('{"dependencies": {"@opencode-ai/plugin": "2.0.0"}}')
+        self.run_provision()
+        self.assertIn("2.0.0", (config_dir / "package.json").read_text())
+        self.assertEqual(os.readlink(link), str(self.deps / "node_modules"))
+
+    def test_plugin_deps_replace_a_dangling_link(self):
+        self.make_image_deps()
+        link = self.home / ".config/opencode/node_modules"
+        os.symlink(self.tmp + "/gone/node_modules", link)
+        self.run_provision()
+        self.assertEqual(os.readlink(link), str(self.deps / "node_modules"))
+
+    def test_plugin_deps_keep_an_existing_install(self):
+        self.make_image_deps()
+        config_dir = self.home / ".config/opencode"
+        (config_dir / "node_modules/@opencode-ai/plugin").mkdir(parents=True)
+        (config_dir / "package.json").write_text("{}")
+        self.run_provision()
+        self.assertFalse((config_dir / "node_modules").is_symlink())
+        self.assertEqual((config_dir / "package.json").read_text(), "{}")
+        self.assertFalse((config_dir / "package-lock.json").exists())
+
+    def test_plugin_deps_leave_other_dependencies_to_opencode(self):
+        self.make_image_deps()
+        config_dir = self.home / ".config/opencode"
+        own = '{"dependencies": {"left-pad": "1.3.0"}}'
+        (config_dir / "package.json").write_text(own)
+        self.run_provision()
+        self.assertFalse((config_dir / "node_modules").exists())
+        self.assertEqual((config_dir / "package.json").read_text(), own)
+
+    def test_plugin_deps_need_the_image_install(self):
+        self.run_provision()  # PLUGIN_DEPS_DIR is missing, as in an older image
+        self.assertFalse((self.home / ".config/opencode/node_modules").exists())
 
     def test_vendored_library_is_the_upstream_copy(self):
         upstream = ROOT.parents[1] / "scion" / "harnesses"
