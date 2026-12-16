@@ -66,6 +66,9 @@ command:
 env:
   OPENCODE_DISABLE_AUTOUPDATE: "1"
   OPENCODE_DISABLE_LSP_DOWNLOAD: "1"
+  # Skips the models.dev catalogue download (~7 MB per agent); the gateway
+  # provider is defined in opencode.json.
+  OPENCODE_DISABLE_MODELS_FETCH: "1"
   SCION_USAGE_SOURCE: "hooks"
 
 capabilities:
