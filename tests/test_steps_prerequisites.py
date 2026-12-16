@@ -43,6 +43,7 @@ def healthy(monkeypatch, tmp_path):
     (tmp_path / "Makefile").write_text("all:\n")
     monkeypatch.setattr(prerequisites.toolchain, "missing", lambda: [])
     monkeypatch.setattr(prerequisites.toolchain, "ensure", lambda **kw: [])
+    monkeypatch.setattr(prerequisites.toolchain, "ensure_buildx", lambda **kw: None)
     replies = {
         ("docker", "info"): completed("27.0\n"),
         ("docker", "compose", "version"): completed("v2.29.1\n"),
@@ -92,6 +93,27 @@ def test_dry_run_only_reports_the_toolchain_download(healthy, monkeypatch):
     step_context, lines = ctx(dry_run=True)
     prerequisites.run(step_context)
     assert any("would download node" in line for line in lines)
+
+
+def test_missing_buildx_is_installed_and_dry_run_only_reports_it(healthy, monkeypatch):
+    calls = []
+    monkeypatch.setattr(prerequisites.toolchain, "ensure_buildx",
+                        lambda **kw: calls.append(kw["dry_run"]) or Path("/home/u/.docker/cli-plugins/docker-buildx"))
+    step_context, lines = ctx(dry_run=True)
+    prerequisites.run(step_context)
+    assert any("would download docker buildx" in line for line in lines)
+    prerequisites.run(ctx()[0])
+    assert calls == [True, False]
+
+
+def test_failed_buildx_install_has_package_fix(healthy, monkeypatch):
+    def fail(**kw):
+        raise prerequisites.toolchain.ToolchainError("buildx download failed: offline")
+
+    monkeypatch.setattr(prerequisites.toolchain, "ensure_buildx", fail)
+    with pytest.raises(StepError) as error:
+        prerequisites.run(ctx()[0])
+    assert any("docker-buildx" in line for line in error.value.fix)
 
 
 def test_failed_toolchain_download_has_manual_fix(healthy, monkeypatch):

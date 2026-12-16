@@ -100,3 +100,63 @@ def test_ensure_reports_a_failed_download(private, monkeypatch):
     monkeypatch.setattr(toolchain, "install_go", offline)
     with pytest.raises(toolchain.ToolchainError, match="network unreachable"):
         toolchain.ensure()
+
+
+# --- docker buildx -----------------------------------------------------------------
+
+class FakeResponse:
+    def __init__(self, headers=None):
+        self.headers = headers or {}
+
+
+@pytest.fixture
+def linux_amd64(monkeypatch):
+    monkeypatch.setattr(toolchain.sys, "platform", "linux")
+    monkeypatch.setattr(toolchain.platform, "machine", lambda: "x86_64")
+
+
+def test_buildx_release_follows_latest_redirect_and_reads_checksum(linux_amd64, monkeypatch):
+    monkeypatch.setattr(toolchain.requests, "head", lambda url, **kw: FakeResponse(
+        {"location": "https://github.com/docker/buildx/releases/tag/v0.39.1"}))
+    monkeypatch.setattr(toolchain, "_fetch", lambda url: (
+        b"aaa *buildx-v0.39.1.linux-arm64\nbbb *buildx-v0.39.1.linux-amd64\n"))
+    name, url, sha = toolchain.buildx_release()
+    assert name == "buildx-v0.39.1.linux-amd64" and sha == "bbb"
+    assert url.endswith("/download/v0.39.1/buildx-v0.39.1.linux-amd64")
+
+
+def test_buildx_on_macos_points_to_docker_desktop(monkeypatch):
+    monkeypatch.setattr(toolchain.sys, "platform", "darwin")
+    monkeypatch.setattr(toolchain.platform, "machine", lambda: "arm64")
+    with pytest.raises(toolchain.ToolchainError, match="Docker Desktop"):
+        toolchain.buildx_release()
+
+
+def test_buildx_installs_executable_into_user_plugin_dir(monkeypatch, tmp_path):
+    monkeypatch.setenv("DOCKER_CONFIG", str(tmp_path))
+    state = {"ok": False}
+    monkeypatch.setattr(toolchain, "buildx_ok", lambda: state["ok"])
+    monkeypatch.setattr(toolchain, "buildx_release", lambda: ("buildx", "https://x/buildx",
+                                                              hashlib.sha256(b"bin").hexdigest()))
+
+    def download(url, target):
+        target.write_bytes(b"bin")
+        state["ok"] = True
+        return hashlib.sha256(b"bin").hexdigest()
+
+    monkeypatch.setattr(toolchain, "_download", download)
+    assert toolchain.ensure_buildx(dry_run=True) == tmp_path / "cli-plugins/docker-buildx"
+    assert not (tmp_path / "cli-plugins/docker-buildx").exists()
+    target = toolchain.ensure_buildx(log=lambda *_: None)
+    assert target.read_bytes() == b"bin" and target.stat().st_mode & 0o111
+    assert toolchain.ensure_buildx() is None  # works now: nothing to do
+
+
+def test_buildx_checksum_mismatch_installs_nothing(monkeypatch, tmp_path):
+    monkeypatch.setenv("DOCKER_CONFIG", str(tmp_path))
+    monkeypatch.setattr(toolchain, "buildx_ok", lambda: False)
+    monkeypatch.setattr(toolchain, "buildx_release", lambda: ("buildx", "https://x/buildx", "0" * 64))
+    monkeypatch.setattr(toolchain, "_download", lambda url, target: target.write_bytes(b"evil") and "1" * 64)
+    with pytest.raises(toolchain.ToolchainError, match="checksum"):
+        toolchain.ensure_buildx(log=lambda *_: None)
+    assert list((tmp_path / "cli-plugins").iterdir()) == []

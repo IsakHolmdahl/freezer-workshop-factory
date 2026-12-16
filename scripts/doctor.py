@@ -86,6 +86,10 @@ def check_docker():
                        ["Start Docker: sudo systemctl start docker (macOS: open Docker Desktop)"])]
     results = [Result(OK, "Docker daemon reachable", f"server {info.stdout.strip()}")]
     results.append(check_compose_version())
+    buildx = toolchain.buildx_ok()
+    results.append(Result(OK if buildx else FAIL, "docker buildx (BuildKit) works", "" if buildx else "missing or broken",
+                          [] if buildx else ["make doctor-fix  (downloads it into ~/.docker/cli-plugins)"],
+                          autofix=None if buildx else lambda: f"installed {toolchain.ensure_buildx()}"))
     network = fe.run(["docker", "network", "inspect", fe.COMPOSE_NETWORK])
     results.append(Result(OK if network.returncode == 0 else FAIL, f"Docker network {fe.COMPOSE_NETWORK}",
                           "" if network.returncode == 0 else "missing",

@@ -99,6 +99,20 @@ def check_tools() -> None:
                         [HINTS[tool] for tool in missing] + ["open a NEW terminal so the PATH is updated"])
 
 
+def ensure_buildx(ctx) -> None:
+    """BuildKit (docker buildx) for the image builds: Docker Engine packages may lack it."""
+    try:
+        target = toolchain.ensure_buildx(dry_run=ctx.dry_run, log=ui.info)
+    except toolchain.ToolchainError as error:
+        raise StepError(str(error), ["Ubuntu/Debian: sudo apt install docker-buildx  (or docker-buildx-plugin "
+                                     "from Docker's apt repository)",
+                                     "or install it by hand: https://docs.docker.com/go/buildx/"]) from None
+    if target and ctx.dry_run:
+        ctx.log(f"would download docker buildx into {target}")
+    elif target:
+        ui.info(f"installed docker buildx into {target} (Docker's per-user plugin folder)")
+
+
 def ensure_toolchain(ctx) -> None:
     """Go and Node.js for the Scion build: use the machine's, or download them into .toolchain/."""
     if ctx.dry_run:
@@ -144,6 +158,7 @@ def run(ctx: Context, **options) -> StepResult:
     ensure_jq(ctx)
     check_tools()
     check_docker()
+    ensure_buildx(ctx)
     ensure_toolchain(ctx)
     if ctx.dry_run:
         ctx.log("would run: git submodule update --init scion")
