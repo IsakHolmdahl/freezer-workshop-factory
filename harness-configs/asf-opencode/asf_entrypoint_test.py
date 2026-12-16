@@ -62,6 +62,14 @@ class PrepareTest(unittest.TestCase):
             self.assertNotIn("alias", post.call_args.kwargs["json"])
             self.assertEqual(env["ASF_KATA_PROJECT"], "demo")
 
+    def test_gh_uses_the_git_token(self):
+        env = entry.prepare({**self.base, "GITHUB_TOKEN": "ghp_x"})
+        self.assertEqual(env["GH_TOKEN"], "ghp_x")
+        self.assertEqual(env["GITHUB_TOKEN"], "ghp_x")  # opencode-launch.sh hides it from OpenCode
+        env = entry.prepare({**self.base, "GITHUB_TOKEN": "ghp_x", "GH_TOKEN": "mine"})
+        self.assertEqual(env["GH_TOKEN"], "mine")  # an explicit GH_TOKEN wins
+        self.assertNotIn("GH_TOKEN", entry.prepare(dict(self.base)))
+
     def test_without_scratchpad(self):
         env = entry.prepare({"SCION_AGENT_ID": "a"})
         self.assertNotIn("KATA_ISSUE_ID", env)

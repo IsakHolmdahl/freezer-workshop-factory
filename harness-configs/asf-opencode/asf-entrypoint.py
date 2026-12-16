@@ -199,6 +199,18 @@ def preserve_git_author(env):
                        timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def setup_gh_auth(env):
+    """Let `gh` use the git token as GH_TOKEN.
+
+    opencode-launch.sh (upstream) moves GITHUB_TOKEN to SCION_GIT_TOKEN so OpenCode
+    does not pick it up as a GitHub Copilot credential; git keeps working through
+    its credential helper, but `gh` would be unauthenticated. OpenCode does not
+    read GH_TOKEN. With a GitHub App, the image's gh wrapper (sciontool
+    gh-wrapper) replaces it with a fresh App token on every call.
+    """
+    setdefault(env, "GH_TOKEN", env.get("GITHUB_TOKEN"))
+
+
 TESTCONTAINERS_SOCKET = Path("/run/testcontainers/docker.sock")
 
 
@@ -218,6 +230,7 @@ def prepare(env):
     if cache:
         setup_build_cache(env, cache)
     setup_testcontainers(env)
+    setup_gh_auth(env)
     preserve_git_author(env)
     setup_kata(env)
     if scratch:
