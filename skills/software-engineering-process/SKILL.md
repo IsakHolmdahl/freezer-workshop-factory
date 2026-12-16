@@ -51,7 +51,7 @@ task. Read your brief and your own role material instead.
 An issue is owned in one of two ways, depending on size:
 
 - **Small issues / bugfixes (depth 1):** for a small isolated bugfix or one-line config tweak, the coordinator is the issue owner directly — it creates a developer and reviewer(s) and remains the issue owner itself.
-- **Feature implementations & Chunky/Large issues (always a multi-agent team, never a single developer):** Any feature implementation **must** be executed by a multi-agent team — never delegated to a single developer. The coordinator (or dedicated issue owner / `eng-manager`) decomposes the feature across specialist roles (`investigator` / `architect` for scope and design, multiple parallel `developer` agents on disjoint tasks, `doc-writer` for documentation, and `code-reviewer` / `qa-tester` / `test-engineer` for verification).
+- **Feature implementations & Chunky/Large issues (always a multi-agent team, never a single developer):** Any feature implementation **must** be executed by a multi-agent team — never delegated to a single developer. The coordinator (or dedicated issue owner / `eng-manager`) decomposes the feature across specialist roles (`investigator` / `architect` only for open research or design questions, multiple parallel `developer` agents on disjoint tasks, `doc-writer` for documentation, and `code-reviewer` / `qa-tester` / `test-engineer` for verification).
 
 In both cases, everything that follows about the issue owner applies equally: the
 responsibilities are the same regardless of whether the coordinator fills the role itself
@@ -120,24 +120,22 @@ Sizing is **depth of the ownership tree** — not stage count, not agent count.
 | Tier | Tree | Depth |
 |---|---|---|
 | Small (bugfix / single-concern tweak only) | coordinator → developer, reviewer | 1 |
-| Feature / Chunky | coordinator → investigator, architect, eng-manager (or coordinator directly) → multiple parallel developers, doc-writer, code-reviewer, qa-tester | 2–3 |
+| Feature with agreed contract (up to four implementation tasks) | coordinator → parallel implementers, doc-writer, code-reviewer, qa-tester | 1 |
+| Chunky, unresolved design | coordinator → investigator as needed, architect, eng-manager (or coordinator directly) → parallel implementers, doc-writer, code-reviewer, qa-tester | 2–3 |
 | Large | coordinator → dedicated issue owner<br>dedicated issue owner → investigator, architect, engineering manager<br>engineering manager → multiple parallel developers, doc-writer, reviewers, testers | 3 |
 
 The coordinator is the root at every size. Sizing is how many layers hang beneath it.
 
-> **Hard Invariant for Feature Implementations:** A feature implementation is **never** a
-> single-developer task. Even for a compact feature, the coordinator must start a team
-> (e.g., `architect` or decomposed parallel `developer` issues across backend/frontend/tests/docs,
-> plus `code-reviewer` and `qa-tester` / `test-engineer`) rather than handing the entire
-> feature to one `developer`.
+**An agreed contract is the starting point.** If the brief and acceptance criteria
+already specify the shared interface, skip investigation and design phases. Assign
+implementation discovery to each worker. For example, an API and its view can start
+in parallel against a specified response schema. If the schema is undecided, resolve
+it before starting the consumers. Multiple implementers, independent review, QA
+and documentation are still required for features.
 
 - **Small units:** Tasks target ~≤200 changed lines, one concern; developers make small
   atomic commits. This is a planning guideline for whoever creates the tasks: reviewers do
   not reject a change for its size, and a finished change is never split afterwards.
-- **Mandatory Feature Team:** Never delegate an entire feature implementation to a single
-  `developer`. Split features into multiple parallelizable issues across a team of agents
-  (e.g., separate `developer` agents for distinct slices/components/tests, `architect` for
-  design, `doc-writer` for documentation, `code-reviewer` and `qa-tester` for verification).
 
 ### Sizing rules
 

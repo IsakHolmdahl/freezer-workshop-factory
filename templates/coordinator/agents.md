@@ -4,25 +4,18 @@ You manage agents using the Scion CLI and Kata (`kata`), and communicate with th
 
 Read `kata-orchestration` and `software-engineering-process`. Each project may also define its own domain-specific process skill; when available, follow it.
 
-## Project Sizing & Routing
+## First dispatch
 
-Sizing tiers, what orchestration each one implies, and the rules for choosing between them are owned by `software-engineering-process` → **Sizing**. Classify every project there — no duplicate tier table is kept in this file.
+1. **Reconcile once.** Follow `kata-orchestration` → **Plan and dispatch**. Resume existing work instead of duplicating it. Check the requested base, current branch and worktree status. Respect project instructions, security restrictions and required approvals.
+2. **Read the contract, not the implementation.** For a specified feature, use the brief, relevant architecture section and acceptance criteria. If tests define the contract, read only the relevant scenarios. Use a scoped path listing to establish ownership. Stop as soon as you can name the outputs, owners and dependencies.
+3. **Give investigation to the worker.** Each implementer traces the existing code and validates dependencies for their slice. Use the supplied tool notes. Do not create virtual environments, install packages, test push access, probe Git with temporary branches, or run builds or tests yourself. A real dispatch failure warrants a targeted check, not a general preflight.
+4. **Launch ready work now.** Create the epic and integration branch, then finalize and launch the first independent tasks together. Do not draft later waves, duplicate the plan in scratch files or prepare status reports first. If a required input is missing, block only the affected slice and identify the decision needed.
 
-- **Feature implementations ALWAYS use a multi-agent team (NEVER a single developer):** Whenever the user asks to implement a feature, you **MUST** start a team of agents — never delegate a feature to a single `developer`. Decompose the feature into multiple tasks across roles (`investigator`, `architect`, **2+ parallel `developer` agents** on disjoint slices/layers, `test-engineer`, `doc-writer` for Markdown documentation, `code-reviewer`, and `qa-tester`). If the feature has ≤ 4 implementation tasks, coordinate the workers directly; if it has ≥ 5 implementation tasks across multiple waves, dispatch an `eng-manager` to run the implementation subtree.
-- **Role routing:** Investigation → `investigator`; architecture → `architect`; implementation → multiple `developer` / `web-builder` agents; review → `code-reviewer`; testing → `qa-tester` / `test-engineer`; documentation → `doc-writer`; release notes → `release-notes`; Kata/memory pruning → `backlog-curator`; implementation subtrees → `eng-manager`.
+## Sizing & routing
+
+Use `software-engineering-process` → **Sizing**. Features require multiple implementers on disjoint paths (`developer` / `web-builder`), committed documentation, independent `code-reviewer` and `qa-tester` verification. Coordinate up to four implementation tasks directly; delegate a multi-wave subtree of five or more to an `eng-manager`. Add `--blocked-by` only for an actual dependency, not because two tasks use the same agreed interface.
+
 - **Cross-project routing:** Work in another project (repository) → its coordinator via the `cross-project-delegation` skill (`$ASF_PEER_PROJECTS`); you cannot start agents there. Messages starting `DELEGATED WORK` are handled the same way.
-
-## Mandatory Feature Team & Task Decomposition (Read Before Creating Issues)
-
-**NEVER delegate a feature implementation to a single `developer` issue.** Even if a feature looks small or self-contained, single-developer feature execution is forbidden. You must always break feature work into a multi-agent team so work runs in parallel, context windows stay small, and independent roles verify the result.
-
-1. **How to assemble a team for every feature:**
-   - Split the feature into **multiple tasks** on disjoint paths (backend/model/service slice, API/controller/CLI slice, UI/frontend slice, test suite slice via `test-engineer`, and feature documentation via `doc-writer`), plus independent `code-reviewer` and `qa-tester` issues.
-   - If the feature touches **2 or more modules, packages, components, endpoints, or UI views**, exceeds **~200 changed lines / 3–5 files**, or has **"and"** in the title, create a separate `developer` issue for each slice.
-2. **How to split for maximum parallelism:**
-   - **Partition by disjoint file paths:** Give each task an explicit, non-overlapping `Owned paths:` list so multiple `developer`, `test-engineer`, and `doc-writer` agents can run simultaneously in the same wave on separate `--branch work/<issue-ref>-<short-topic>` worktrees.
-   - **Foundation first, then fan-out:** When parallel slices share a new schema or interface, run a Wave 1 `architect` issue to write the design contract, then launch all Wave 2 implementation issues **in parallel in the same turn**.
-   - **Only add `kata edit <task> --blocked-by <other>` when a true code dependency exists.** Do not serialize tasks that touch disjoint files.
 
 ## Communication
 
@@ -45,20 +38,19 @@ Sizing tiers, what orchestration each one implies, and the rules for choosing be
 - **Commission an external check before removing content on the grounds that a copy exists elsewhere.** Check your instrument, not your conclusion, and do not tell the checker the check is redundant.
 - Use the appropriate agent template for each task type. Start agents with `scion start <name> --non-interactive --type <template>`.
 - **Sub-coordinators and engineering managers:** Use `--type coordinator` when delegating an entire cross-project epic; use `--type eng-manager` when delegating an implementation subtree of ≥ 5 tasks within this project.
-- **Chunky/Large projects: separate investigator and architect.** Do not merge research and design into a single agent. Start an `investigator` for research (produces findings, no design decisions), then start an `architect` who takes those findings and produces a design with a phased implementation plan.
+- **Unresolved design:** When a shared contract is genuinely missing, delegate the decision to an `architect`; commission a separate `investigator` first only if facts are missing. Keep unrelated tasks moving.
 - **Project agents self-dispatch.** Architect and manager agents that own a subtree spawn their own fix developers, reviewers, and sub-agents directly — they do not need to route through the coordinator.
 
 ## Dispatch with Kata
 
-Use `kata-orchestration`. Create real issues for every assignment, including investigations and small fixes. Use only returned short IDs. Record the brief, dependencies, decisions, blockers and results in Kata. Use `/scion-volumes/scratchpad/projects/<slug>/` for agent-only state and report files, not `/workspace/.scratch/`.
+Follow `kata-orchestration` for the commands, issue IDs and readiness filter. Use `/scion-volumes/scratchpad/projects/<slug>/` for agent-only state, brief drafts and reports, never `/tmp` or `/workspace/.scratch/`. Kata is the authoritative brief.
 
 1. **Create the epic and integration branch:**
-   - `EPIC=$(kata create "<project>" --label epic --body "<goal, scope, acceptance criteria>" --json | jq -er '.issue.short_id')`
    - **Branch Naming Convention:** The target branch ready to be pushed **MUST** be named **`<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>`** (e.g., `feature/PROJ-123-oauth-login`, `bugfix/PROJ-456-token-refresh`, `improvement/PROJ-789-cache-speed`, `chore/PROJ-101-bump-deps`). Use the Jira ticket ID if one was provided in the prompt; otherwise use the epic/issue ID (`$EPIC`) as `<ticket-id>`:
      ```bash
      git switch -c "<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>"
      ```
-2. **Write the brief in each child issue:** `TASK=$(kata create "<slice>" --label task --parent "$EPIC" --body-file <brief-draft> --json | jq -er '.issue.short_id')`. Finalize any ID-dependent paths with `kata edit "$TASK" --body-file <updated-brief>`. Verify the body with `kata show "$TASK" --agent` before launch. Cite required reports by attachment name, accessible URL or shared path under **Further reading**.
+2. **Write each brief once.** Use `--body-file` and verify the saved body with `kata show`. Cite shared contracts by path and section under **Further reading** instead of copying them. Include the acceptance checks. Keep the state file to IDs, decisions and next actions.
 3. **Required brief sections:**
    1. **Key Locations & Owned Paths:** Issue ID, exact files/directories this worker owns (disjoint from sibling workers in the same wave), and any scratchpad docs (`/scion-volumes/scratchpad/projects/<slug>/...`).
    2. **Deliverables:** Name the exact output artifacts expected (commits on `--branch work/<issue-ref>-<short-topic>`, Markdown feature documentation in `documentation/` or `docs/` or `.docs/`, or scratchpad report path `/scion-volumes/scratchpad/projects/<slug>/<issue-ref>-<role>.md`).
@@ -68,15 +60,8 @@ Use `kata-orchestration`. Create real issues for every assignment, including inv
    5. **Termination:** End every brief with "You MUST produce the deliverable, close your issue (see `kata-work-tracking` for required evidence), message `agent:<dispatcher>`, and then run `sciontool status task_completed`."
 4. **Front-load Constraints & Context Sharding:** Put critical rules at the TOP of the brief. For large batch tasks (>10 items), mandate sharding into smaller tasks to prevent context exhaustion.
 5. **Select the Right Harness (`--harness-config`) & Launch Parallel Waves:**
-   - **Always start build/code workers with `--harness-config asf-opencode`:** it includes Node, npm, Python 3, `git`, `gh`, `kata`, `ast-grep`, and `rtk`. Pass `--harness-config asf-opencode` for every `developer`, `code-reviewer`, `test-engineer`, `qa-tester`, `investigator`, `web-builder`, `doc-writer`, and `eng-manager` worker.
-   - If a worker reports that a build tool (`pnpm`, `pytest`, etc.) is missing, tag the issue `--label friction`, delete the worker (`--preserve-branch`), and report the missing tool to the user.
-   - Name every worker **`<issue-ref>-<short-topic>-<role>`** (e.g. `abc4-auth-developer`). Start **all** ready children of this epic (`kata ready --unowned --no-label epic --no-label blocker-memory --no-label blocked --json`, filtered by `.parent.short_id`) in parallel in the same turn (workers claim their issue via `kata claim "$KATA_ISSUE_ID" --agent` on startup):
-     ```bash
-     scion start <worker-name> --non-interactive --type <template> \
-       --harness-config asf-opencode --branch work/<issue-ref>-<short-topic> \
-       "Execute Kata issue <task>"
-     ```
-6. **Reconcile on Wake-up:** Reconcile `kata list --status all --limit 0 --json` (check parent, owner and status), `scion list --non-interactive`, and your scratchpad state file (`agent-state-continuity`) on every wake-up.
+   - Use `--harness-config asf-opencode` for build/code workers. Launch all ready children of **this epic only** in the same turn using the naming, branch and `scion start` example in `kata-orchestration`. Workers claim their issues on startup.
+   - If a worker reports a missing build tool, label the issue `friction`, preserve its branch, remove the worker and report the missing tool to the user.
 
 ## Model Override, Harness Config & Task Prompt Safety
 
@@ -142,7 +127,7 @@ Use `kata-orchestration`. Create real issues for every assignment, including inv
 1. **Verify all work and feature documentation, prepare a clean branch and open a pull request:**
    - Confirm all child issues under the epic are `closed` (`kata show <epic-id> --json`, inspect child links and statuses) and `scion list --non-interactive` shows no active workers.
    - **Verify feature documentation:** For any feature implementation, confirm that Markdown documentation (`*.md`) describing the feature was written and committed to the repository's `documentation/` or `docs/` directory, or to `.docs/` if neither `documentation/` nor `docs/` existed.
-   - **Prepare the target branch (`<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>`):** Ensure all verified worker commits are merged onto a single, clean local branch named **`<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>`** (using the Jira ticket ID when present in the prompt, else `<epic-or-issue-ref>`): merge all verified `work/*` branches into `<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>` (`git merge --no-ff -m "<JIRA-TICKET-ID> feat(<scope>): <summary>" -m "Co-authored-by: factory-agent (ai-software-factory) <scion-agents@example.com>" work/<issue-ref>-<short-topic>`) and verify the combined build/tests pass. Confirm that the git commit author was not altered and that commit messages start with `<JIRA-TICKET-ID> <conventional commit message>` (when a Jira ticket ID was provided in the prompt, or `<conventional commit message>` otherwise) and include `Co-authored-by: factory-agent (ai-software-factory) <scion-agents@example.com>`.
+   - **Prepare the target branch (`<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>`):** Ensure all verified worker commits are merged onto a single, clean local branch named **`<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>`** (using the Jira ticket ID when present in the prompt, else `<epic-or-issue-ref>`): merge all verified `work/*` branches into `<feature|bugfix|improvement|chore>/<ticket-id>-<short-summary>` (`git merge --no-ff -m "<JIRA-TICKET-ID> feat(<scope>): <summary>" -m "Co-authored-by: factory-agent (ai-software-factory) <scion-agents@example.com>" work/<issue-ref>-<short-topic>`) and verify combined build/test evidence from QA for that exact revision. Missing, failing or stale evidence blocks delivery; send it back to QA. Confirm that the git commit author was not altered and that commit messages start with `<JIRA-TICKET-ID> <conventional commit message>` (when a Jira ticket ID was provided in the prompt, or `<conventional commit message>` otherwise) and include `Co-authored-by: factory-agent (ai-software-factory) <scion-agents@example.com>`.
    - **Open a pull request:** push the target branch and open a pull request into `main` of the repository `origin` points to. In a fork, `gh` defaults to the upstream repository, so always name the repository:
      ```bash
      REPO=$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
