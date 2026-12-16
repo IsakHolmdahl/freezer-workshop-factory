@@ -42,3 +42,30 @@ def test_missing_log_is_skipped(tmp_path):
 def test_native_env_drops_platform_override():
     env = fe.native_env({"DOCKER_DEFAULT_PLATFORM": "linux/amd64", "PATH": "/bin"})
     assert env == {"PATH": "/bin"}
+
+
+def _images_present(monkeypatch, images_enabled):
+    """Every image exists and is native; record which ones the doctor inspects."""
+    inspected = []
+
+    def run(args, **_kwargs):
+        inspected.append(args[3])
+        return type("Proc", (), {"returncode": 0, "stdout": "linux/arm64\n"})()
+
+    monkeypatch.setattr(doctor.fe, "run", run)
+    monkeypatch.setattr(doctor.fe, "native_platform", lambda: "linux/arm64")
+    monkeypatch.setattr(doctor.prebuilt, "images_enabled", lambda cfg=None: images_enabled)
+    return inspected
+
+
+def test_prebuilt_images_do_not_need_the_scion_base_image(monkeypatch):
+    inspected = _images_present(monkeypatch, images_enabled=True)
+    results = doctor.check_images()
+    assert inspected == ["asf-opencode:latest"]
+    assert [r.status for r in results] == [doctor.OK]
+
+
+def test_local_image_builds_check_the_scion_base_image(monkeypatch):
+    inspected = _images_present(monkeypatch, images_enabled=False)
+    doctor.check_images()
+    assert inspected == ["scion-local-base:latest", "asf-opencode:latest"]
