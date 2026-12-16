@@ -182,6 +182,8 @@ What setup does with them:
   (`ghcr.io/isakholmdahl/asf-opencode:latest`, `asf-opencode:latest`). When the pull
   fails it builds as before, starting from the prebuilt `scion-base` when that one can
   still be pulled (only `asf-opencode` and its tool layers are built then).
+  `make doctor` checks `asf-opencode:latest` and requires `scion-local-base:latest`
+  only when `prebuilt.images` is `false`. If the agent image is missing, run `make setup-images`.
 - `services` pulls the prebuilt `mlflow-full` and `asf-run-exporter`, tags them as the
   Compose services name them and starts Compose without `--build`. A service image
   that cannot be pulled is built by Compose as before.

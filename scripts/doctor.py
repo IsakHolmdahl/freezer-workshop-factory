@@ -595,8 +595,12 @@ def check_agent_tokens(log_path=None, window_s=1800, now=None):
 
 def check_images():
     results = []
-    for image, fix in (("scion-local-base:latest", "python3 scripts/build-scion-base-image.py"),
-                       ("asf-opencode:latest", "python3 scripts/sync-factory.py --skip-skills --skip-templates")):
+    required = [("asf-opencode:latest", "make setup-images")]
+    # The Scion base image is only the starting point of a local asf-opencode build;
+    # with the prebuilt agent images (asf.yaml prebuilt.images) nothing needs it.
+    if not prebuilt.images_enabled():
+        required.insert(0, ("scion-local-base:latest", "python3 scripts/build-scion-base-image.py"))
+    for image, fix in required:
         inspect = fe.run(["docker", "image", "inspect", image, "--format", "{{.Os}}/{{.Architecture}}"])
         ok = inspect.returncode == 0
         results.append(Result(OK if ok else FAIL, f"image {image}", "" if ok else "missing", [] if ok else [fix]))
