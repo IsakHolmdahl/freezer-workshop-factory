@@ -11,6 +11,8 @@ Every step can also run on its own (see --list-steps).
     ./setup.py --only build_scion,services # exactly these steps, in the order listed
     ./setup.py --skip build_images   # everything except these steps
     ./setup.py --dry-run             # show what would change; change nothing
+    ./setup.py --build-images        # build the agent images here instead of pulling them
+    ./setup.py --build-scion         # build Scion from ./scion instead of downloading it
     ./setup.py --list-steps          # step names and what they do
     ./setup.py --doctor [--fix]      # only check the installation
 """
@@ -54,9 +56,9 @@ STEPS: dict[str, Step] = {step.name: step for step in [
          needs_adapter=False),
     Step("scion_cli", "scion_cli", "choose Scion install location and offer duplicate cleanup", task="scion-build",
          needs_adapter=False),
-    Step("build_scion", "build", "build Scion (CLI, Hub, web UI)", task="scion-build",
+    Step("build_scion", "build", "install Scion (CLI, Hub, web UI): prebuilt, else built", task="scion-build",
          options=(("target", "scion"),), needs_adapter=False),
-    Step("build_images", "build", "build the agent images", task="images",
+    Step("build_images", "build", "pull the agent images (build them if that fails)", task="images",
          options=(("target", "images"),), needs_adapter=False),
     # Experimental, never in the menu or --yes: only `./setup.py --only testcontainers`.
     Step("testcontainers", "testcontainers", "rootless Docker for Testcontainers (experimental)",
@@ -71,8 +73,8 @@ STEPS: dict[str, Step] = {step.name: step for step in [
 # Menu tasks (what the checkbox offers); each maps onto steps above.
 TASKS = {
     "services": "MLflow and Kata: start services, check the model endpoints",
-    "scion-build": "Build Scion: CLI, Hub and web UI (slow)",
-    "images": "Build the agent images (slow)",
+    "scion-build": "Scion: CLI, Hub and web UI (prebuilt download; slow when built from source)",
+    "images": "Agent images (prebuilt pull; slow when built locally)",
     "start": "Start Scion (settings, Hub, broker, web UI)",
     "publish": "Publish roles, skills and Hub settings (Scion must be running)",
 }
@@ -99,7 +101,7 @@ def _module(step: Step):
 
 
 def run_steps(names: list[str], *, dry_run: bool = False, assume_yes: bool = False,
-              interactive: bool = False) -> int:
+              interactive: bool = False, build_images: bool = False, build_scion: bool = False) -> int:
     """Run the named steps in order; stop at the first StepError. Returns 0, or 1 when a step failed."""
     ui.set_assume_yes(assume_yes)
     adapter_ctx = None
@@ -107,6 +109,10 @@ def run_steps(names: list[str], *, dry_run: bool = False, assume_yes: bool = Fal
         step = STEPS[name]
         args = argparse.Namespace(dry_run=dry_run, yes=assume_yes)
         options = dict(step.options)
+        if step.module == "build":
+            options.update(build_images=build_images, build_scion=build_scion)
+        elif step.module == "services":
+            options.update(build_images=build_images)
         if name == FINAL_STEP:
             options["quick"] = True
         try:
@@ -156,6 +162,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--only", type=_names, metavar="STEPS", help="run exactly these steps (comma separated)")
     parser.add_argument("--skip", type=_names, metavar="STEPS", default=[], help="skip these steps")
     parser.add_argument("--list-steps", action="store_true", help="list the steps and exit")
+    parser.add_argument("--build-images", action="store_true",
+                        help="build the agent images locally instead of pulling the prebuilt ones")
+    parser.add_argument("--build-scion", action="store_true",
+                        help="build Scion from ./scion instead of downloading the prebuilt binary")
     return parser
 
 
@@ -182,7 +192,8 @@ def main(argv=None) -> int:
     try:
         interactive = sys.stdin.isatty() and not args.yes and not args.only and not args.skip
         names = select_steps(args, parser)
-        return run_steps(names, dry_run=args.dry_run, assume_yes=args.yes, interactive=interactive)
+        return run_steps(names, dry_run=args.dry_run, assume_yes=args.yes, interactive=interactive,
+                         build_images=args.build_images, build_scion=args.build_scion)
     except (KeyboardInterrupt, EOFError):
         print("\nInterrupted. Run ./setup.py again to continue.")
         return 130

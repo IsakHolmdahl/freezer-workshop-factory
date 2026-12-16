@@ -19,6 +19,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import factory_env as fe  # noqa: E402
+import image_plan  # noqa: E402
 import scion_source  # noqa: E402
 from scion_install import install_binary, install_scion  # noqa: E402,F401
 from deployments import get_adapter  # noqa: E402
@@ -55,11 +56,10 @@ def skills_semver(skills_dir=SKILLS_DIR):
 def default_variant(harness=None):
     """Tool set of the default harness: `asf-opencode-pnpm-python` -> `pnpm,python`."""
     harness = harness or fe.get("scion.default_harness_config", HARNESS_PREFIX)
-    if harness == HARNESS_PREFIX:
-        return ""
-    if not harness.startswith(HARNESS_PREFIX + "-"):
-        raise SystemExit(f"scion.default_harness_config {harness!r} is not an {HARNESS_PREFIX} variant")
-    return harness[len(HARNESS_PREFIX) + 1:].replace("-", ",")
+    try:
+        return image_plan.harness_tools(harness)
+    except ValueError as error:
+        raise SystemExit(f"scion.default_harness_config: {error}") from None
 
 
 def selected_templates(templates_dir=TEMPLATES_DIR):
@@ -92,6 +92,9 @@ def main(argv=None):
     parser.add_argument("--kata-server", default=fe.kata_url(),
                         help="KATA_SERVER to register in Hub env (empty to skip)")
     parser.add_argument("--skip-build", action="store_true", help="skip image builds (harness-configs are still installed)")
+    parser.add_argument("--skip-base-image", action="store_true",
+                        help="use the scion-local-base:latest image already present (e.g. pulled) "
+                             "instead of building it")
     parser.add_argument("--skip-harness-install", action="store_true",
                         help="build images only; do not install harness-configs (needs a running Hub)")
     parser.add_argument("--skip-binary", action="store_true", help="skip make all and scion install")
@@ -119,7 +122,7 @@ def main(argv=None):
     if not args.skip_build or not args.skip_binary:
         scion_source.ensure_source(dry_run=args.dry_run)
 
-    if not args.skip_build:
+    if not args.skip_build and not args.skip_base_image:
         cmd = [sys.executable, BASE_IMAGE_SCRIPT]
         if args.tag_registry:
             cmd += ["--tag-registry", args.tag_registry]
@@ -128,6 +131,8 @@ def main(argv=None):
     if not args.skip_binary:
         install_path = Path(args.install_path)
         run(["make", "-C", SCION_SRC_DIR, "all"], dry_run=args.dry_run)
+        if not args.dry_run:
+            scion_source.restore_build_placeholders(SCION_SRC_DIR)
         print(f"+ install {SCION_SRC_DIR / 'build' / 'scion'} {install_path}", flush=True)
         print(f"+ install ASF shim {install_path} (upstream: {install_path}-real)", flush=True)
         if not args.dry_run:

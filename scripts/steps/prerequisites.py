@@ -19,6 +19,7 @@ except ModuleNotFoundError:  # imported as steps.prerequisites: scripts/ is alre
     pass
 
 import factory_env as fe
+import prebuilt
 import scion_source
 import toolchain
 from steps import ui
@@ -113,8 +114,14 @@ def ensure_buildx(ctx) -> None:
         ui.info(f"installed docker buildx into {target} (Docker's per-user plugin folder)")
 
 
-def ensure_toolchain(ctx) -> None:
-    """Go and Node.js for the Scion build: use the machine's, or download them into .toolchain/."""
+def ensure_toolchain(ctx, force: bool = False) -> None:
+    """Go and Node.js for the Scion build: use the machine's, or download them into .toolchain/.
+
+    Not needed while setup installs the prebuilt Scion binary (asf.yaml prebuilt.scion); the
+    build step calls this with force=True when it has to build Scion from source after all.
+    """
+    if not force and prebuilt.scion_enabled(ctx.cfg):
+        return
     if ctx.dry_run:
         needed = toolchain.missing()
         if needed:

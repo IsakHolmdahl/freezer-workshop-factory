@@ -34,6 +34,7 @@ import contextlib
 import ipaddress
 import json
 import os
+import shutil
 import sys
 import urllib.request
 from typing import Any
@@ -68,6 +69,9 @@ DISABLED_PROVIDERS = ["github-copilot", "opencode"]
 # Nobody answers a permission prompt in an agent container.
 PERMISSIONS = {"edit": "allow", "bash": "allow", "webfetch": "allow",
                "doom_loop": "allow", "external_directory": "allow"}
+# @opencode-ai/plugin, installed in the image by the Dockerfile (see _link_plugin_deps).
+PLUGIN_DEPS_DIR = "/opt/opencode-deps"
+PLUGIN_DEP_FILES = ("package.json", "package-lock.json")
 
 AUTH = sh.AuthSpec(
     "asf-opencode",
@@ -271,6 +275,61 @@ def _save_config(ctx: sh.ProvisionContext, config: dict[str, Any]) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Plugin dependency
+# ---------------------------------------------------------------------------
+
+def _link_plugin_deps(ctx: sh.ProvisionContext) -> None:
+    """Point ~/.config/opencode/node_modules at the image's @opencode-ai/plugin.
+
+    With plugins/ in its config dir, OpenCode installs @opencode-ai/plugin there
+    before loading plugins: in-process and CPU-bound, about a minute per new
+    agent. It skips that when node_modules exists and every dependency name in
+    package.json is in package-lock.json (names only, never versions). So
+    node_modules is a symlink into the image (it follows the image's OpenCode
+    version across upgrades) and the image's package files are copied next to
+    it on every start. A real node_modules (OpenCode's own install) or a link
+    elsewhere is left alone, and so is a package.json with other dependencies:
+    OpenCode then installs as before.
+    """
+    source = os.path.join(PLUGIN_DEPS_DIR, "node_modules")
+    if not os.path.isdir(source) or not all(
+            os.path.isfile(os.path.join(PLUGIN_DEPS_DIR, n)) for n in PLUGIN_DEP_FILES):
+        return  # an image without the pre-installed dependency
+    config_dir = _config_dir(ctx)
+    target = os.path.join(config_dir, "node_modules")
+    if os.path.islink(target):
+        if os.readlink(target) != source and os.path.exists(target):
+            return
+    elif os.path.exists(target):
+        return
+    package_json = os.path.join(config_dir, "package.json")
+    if not os.path.islink(target) and os.path.isfile(package_json):
+        try:
+            current = sh.load_json(package_json)
+        except (OSError, ValueError):
+            current = {}
+        image = sh.load_json(os.path.join(PLUGIN_DEPS_DIR, "package.json"))
+        if not set(_dependency_names(current)) <= set(_dependency_names(image)):
+            ctx.info("plugin dependencies: package.json has its own dependencies, OpenCode installs them")
+            return
+    os.makedirs(config_dir, exist_ok=True)
+    for name in PLUGIN_DEP_FILES:
+        shutil.copyfile(os.path.join(PLUGIN_DEPS_DIR, name), os.path.join(config_dir, name))
+    if os.path.islink(target) and os.readlink(target) == source:
+        return
+    with contextlib.suppress(FileNotFoundError):
+        os.remove(target)  # a dangling link, such as one to an older image's path
+    os.symlink(source, target)
+
+
+def _dependency_names(package: Any) -> list[str]:
+    if not isinstance(package, dict):
+        return []
+    return [name for key in ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies")
+            if isinstance(package.get(key), dict) for name in package[key]]
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
@@ -295,6 +354,7 @@ def provision(ctx: sh.ProvisionContext) -> None:
 
     sh.apply_mcp_translated(ctx, _translate_mcp_server, write_mcp)
     _save_config(ctx, config)
+    _link_plugin_deps(ctx)
 
     # Role instructions go to AGENTS.md; OpenCode discovers skills itself.
     instructions = os.path.join(ctx.home, str(ctx.harness_config.get("instructions_file")

@@ -173,7 +173,20 @@ def test_step_deploy_error_stops_later_steps(fakes, capsys):
 def test_build_scion_step_passes_its_target(fakes):
     orchestrator.run_steps(["build_scion"])
     _, options = fakes["build"].calls[0]
-    assert options == {"target": "scion"}
+    assert options == {"target": "scion", "build_images": False, "build_scion": False}
+
+
+def test_build_flags_reach_the_build_and_services_steps(fakes):
+    orchestrator.run_steps(["build_images", "services"], build_images=True, build_scion=True)
+    _, options = fakes["build"].calls[0]
+    assert options == {"target": "images", "build_images": True, "build_scion": True}
+    _, options = fakes["services"].calls[0]
+    assert options["build_images"] is True
+
+
+def test_build_flags_parse():
+    args = orchestrator.build_parser().parse_args(["--yes", "--build-images", "--build-scion"])
+    assert args.build_images and args.build_scion
 
 
 def test_main_reports_interrupt_as_130(monkeypatch):

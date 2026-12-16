@@ -109,6 +109,9 @@ Setup preserves your `.env` choice. Existing `SCION_SOURCE_REF=main` values rema
 explicit overrides: change them to `v0.3.0-preview.5` to use the pin. Then run
 `make setup-scion` and rebuild images with `make setup-images`. Source selection
 refuses to switch a dirty checkout and fetches missing refs from the Scion remote.
+Prebuilt Scion binaries and images exist only for the Scion commits CI has built
+(the committed pin); setup builds another ref locally (see
+[prebuilt artifacts](setup-steps.md#prebuilt-images-and-scion-binary)).
 
 ## Configuration
 
