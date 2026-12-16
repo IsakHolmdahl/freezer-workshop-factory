@@ -32,6 +32,8 @@ You need Docker (Compose v2 >= 2.24), git, make and curl. `make setup` takes car
 of the rest without sudo: it uses Python 3.10+, Go and Node.js when your machine has
 new enough versions, and otherwise downloads them into `.toolchain/` in this
 checkout (see [setup steps](docs/setup-steps.md#go-and-nodejs-for-the-scion-build)).
+On Linux it also adds Docker's buildx plugin to `~/.docker/cli-plugins` when your
+Docker install lacks it.
 On Windows everything runs in the WSL2 distribution, and the checkout must be in
 the WSL filesystem.
 

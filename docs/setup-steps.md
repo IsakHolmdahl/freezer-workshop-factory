@@ -150,6 +150,14 @@ dl.google.com and nodejs.org, checks their SHA-256 and unpacks them into
 never change your shell. Linux, WSL2 and macOS on x86-64 and arm64.
 `make doctor-fix` downloads them too; `./cleanup.py` removes `.toolchain`.
 
+The image builds need BuildKit, which Docker runs through the buildx plugin. Docker
+Desktop includes it; Docker Engine from distribution packages (Ubuntu's `docker.io`)
+may not, and `docker build` then stops with "BuildKit is enabled but the buildx
+component is missing or broken". The prerequisites step then downloads the latest
+buildx release (checksum verified) into Docker's per-user plugin folder,
+`~/.docker/cli-plugins/docker-buildx` (`$DOCKER_CONFIG/cli-plugins` when set), which
+the Docker CLI prefers over the system one. No sudo.
+
 If no suitable Python can be found or downloaded (no curl), Make
 asks whether to run the command in `python:3.12-alpine`. Answering No or providing
 no input stops the command. Docker must be installed. The container installs its
@@ -341,7 +349,7 @@ In the order `make setup` runs them:
 
 | Step (`scripts/steps/`) | What it does | Needs Scion | Examples |
 |---|---|---|---|
-| `prerequisites.py` | Checks the platform (native Windows and checkouts under `/mnt/<drive>` are refused with the fix), Docker, Compose >= 2.24, git, make and jq; downloads Go and Node.js into `.toolchain/` when missing or too old; initialises the Scion submodule if it is missing | no | `prerequisites.py --dry-run` |
+| `prerequisites.py` | Checks the platform (native Windows and checkouts under `/mnt/<drive>` are refused with the fix), Docker, Compose >= 2.24, git, make and jq; installs Docker buildx into `~/.docker/cli-plugins` when missing or broken (Linux); downloads Go and Node.js into `.toolchain/` when missing or too old; initialises the Scion submodule if it is missing | no | `prerequisites.py --dry-run` |
 | `configuration.py` | Writes `.env` (for Compose) and `.env.secrets`: model provider and its API key, admin identity, Kata token. Saves a provider choice in `asf.local.yaml` | no | `configuration.py --yes` |
 | `services.py` | Creates the external Docker network if missing, then starts MLflow, Kata and telemetry with `compose.yaml` (`deployments/stack.start_core`); waits until healthy | no | `services.py --no-build` |
 | `copilot.py` | Only for `mlflow.provider: github_copilot`: logs MLflow in to GitHub Copilot by browser device login, a pasted token or an editor's Copilot login; skipped with `--yes` ([details](#github-copilot)) | no | `copilot.py --replace`, `copilot.py --token-stdin` |
