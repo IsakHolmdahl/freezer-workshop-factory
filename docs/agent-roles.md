@@ -46,6 +46,26 @@ the code itself, delegate a feature to a single developer, or issue sleeps, dela
 startup checks, or periodic lifecycle polls. Prompt configuration is role guidance,
 not a filesystem or shell sandbox.
 
+### First-dispatch smoke test
+
+Sync the changed skills as well as the template (see [publishing instructions](templates-and-skills.md)).
+Give a fresh coordinator a feature with a fixed API contract, acceptance criteria
+and independent backend and UI paths. Check its tool history up to the first launch:
+
+- Expect startup reconciliation, contract reads, scoped path and Git checks,
+  one epic and verified Kata briefs with disjoint ownership. Both implementers
+  should start in the same turn, without waiting for one to finish.
+- Expect no source walkthrough, dependency installation, test run, disposable
+  branch or speculative remote check. Workers own implementation discovery.
+- Repeat with a missing shared contract: dependent work should wait for a
+  decision, but unrelated work should still start. On wake, existing tasks must
+  not be recreated. Verify QA evidence matches the integrated SHA before the PR.
+
+Measure container start → first gateway request separately from first request →
+first implementation `scion start`. In MLflow, filter by the coordinator's
+`mlflow.trace.user` and session; compare like-for-like model and cache settings.
+Use the worker's actual start time to confirm dispatch, not the first Kata issue.
+
 ## Completion reporting
 
 Every role now requires a verified dispatcher handoff before `task_completed`.

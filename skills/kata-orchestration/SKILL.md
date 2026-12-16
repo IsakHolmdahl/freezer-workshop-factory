@@ -37,7 +37,9 @@ the dispatcher or human contact and signal `sciontool status blocked`.
    `Dispatcher: <name>` and `Completion recipient: agent:<name>`. Send any
    private question contact directly. Cite designs/reports under **Further
    reading** using a suitable attachment, accessible URL or shared scratchpad
-   path (agent-only). Confirm required inputs are available before dispatch.
+   path (agent-only). Confirm the referenced inputs exist; the worker checks
+   implementation details and its build environment. A pending later task is
+   not a reason to delay a ready sibling.
    Use `kata edit "$TASK" --body-file <updated-brief>` to finalize paths after
    getting the ID and to record changed scope. Comment on material decisions.
 4. Always use a team for a feature. Split independent paths across developers
@@ -67,7 +69,8 @@ the dispatcher or human contact and signal `sciontool status blocked`.
 ## Verify and recover
 
 - Verify the actual commit and checks or durable report before accepting a
-  handoff. Merge only approved work and run combined checks. Respect
+  handoff. Merge only approved work. Have QA run combined checks on the
+  integrated revision and verify the recorded results against its SHA. Respect
   `artifact-durability` for the workspace mode, push fallback and bundles.
   Remove verified workers with `scion delete <worker> --non-interactive --preserve-branch`.
   Retain the original developer until the first review decision.
