@@ -1,4 +1,5 @@
-"""Private Go and Node.js for building Scion, downloaded into .toolchain/ when missing.
+"""Private Go and Node.js for building Scion, downloaded into .toolchain/ when missing,
+and Docker's buildx plugin when Docker lacks it (Linux).
 
 The Scion build (`make -C scion all`) needs Go (the version in scion/go.mod) and
 Node.js with npm (for the web UI). A machine that already has new enough versions
@@ -192,6 +193,80 @@ def ensure(dry_run: bool = False, log=print) -> list[str]:
     if still:
         raise ToolchainError(f"{', '.join(still)} still not usable after installing into {TOOLCHAIN}")
     return needed
+
+
+# --- Docker buildx ------------------------------------------------------------
+# The Scion and agent Dockerfiles need BuildKit, which `docker build` runs through the
+# buildx plugin. Docker Desktop ships it; Docker Engine from distribution packages
+# (Ubuntu's docker.io, for example) may not. The CLI loads plugins from the user's own
+# plugin folder first, so a download there fixes a missing or broken one without sudo.
+
+BUILDX_RELEASES = "https://github.com/docker/buildx/releases"
+
+
+def docker_plugin_dir() -> Path:
+    return Path(os.environ.get("DOCKER_CONFIG") or Path.home() / ".docker") / "cli-plugins"
+
+
+def buildx_ok() -> bool:
+    try:
+        return subprocess.run(["docker", "buildx", "version"], capture_output=True,
+                              timeout=20).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def buildx_release() -> tuple[str, str, str]:
+    """(file name, URL, sha256) of the latest buildx for this Linux machine."""
+    system, arch, _ = platform_names()
+    if system != "linux":
+        raise ToolchainError("docker buildx is missing or broken: Docker Desktop includes it; "
+                             "update or reinstall Docker Desktop")
+    # The /latest page redirects to /tag/<version>; no API call (and no rate limit).
+    response = requests.head(f"{BUILDX_RELEASES}/latest", allow_redirects=False, timeout=60)
+    tag = response.headers.get("location", "").rstrip("/").rsplit("/", 1)[-1]
+    if not tag.startswith("v"):
+        raise ToolchainError(f"could not find the latest buildx release at {BUILDX_RELEASES}")
+    name = f"buildx-{tag}.{system}-{arch}"
+    base = f"{BUILDX_RELEASES}/download/{tag}"
+    for line in _fetch(f"{base}/checksums.txt").decode().splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[1].lstrip("*") == name:
+            return name, f"{base}/{name}", parts[0]
+    raise ToolchainError(f"no checksum for {name} in {base}/checksums.txt")
+
+
+def install_buildx(log=print) -> Path:
+    name, url, sha256 = buildx_release()
+    target = docker_plugin_dir() / "docker-buildx"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    log(f"downloading {url}")
+    partial = target.with_name(".docker-buildx.download")
+    got = _download(url, partial)
+    if got != sha256:
+        partial.unlink()
+        raise ToolchainError(f"checksum mismatch for {name}: expected {sha256}, got {got}")
+    partial.chmod(0o755)
+    partial.replace(target)
+    return target
+
+
+def ensure_buildx(dry_run: bool = False, log=print) -> Path | None:
+    """Install buildx into the user's Docker plugin folder when it is missing or broken.
+
+    Returns where it was installed (or would be), or None when it already works."""
+    if buildx_ok():
+        return None
+    target = docker_plugin_dir() / "docker-buildx"
+    if dry_run:
+        return target
+    try:
+        install_buildx(log)
+    except (OSError, requests.RequestException) as error:
+        raise ToolchainError(f"buildx download failed: {error}") from None
+    if not buildx_ok():
+        raise ToolchainError(f"docker buildx still fails after installing {target}")
+    return target
 
 
 def main(argv=None) -> int:
