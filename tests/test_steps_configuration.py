@@ -66,7 +66,7 @@ def test_first_run_writes_secrets_identity_and_provider_env(files):
     assert secrets_values["SCION_ADMIN_EMAIL"] == "dev@example.com"
     assert secrets_values["SCION_SERVER_AUTH_DISPLAYNAME"] == "Dev Eloper"
     assert len(secrets_values["KATA_AUTH_TOKEN"]) == 48
-    assert read(files.env)["MLFLOW_GATEWAY_PROVIDER"] == "anthropic"
+    assert read(files.env)["MLFLOW_GATEWAY_PROVIDER"] == "openrouter"
     assert not files.local.exists()  # --yes never chooses a provider or asks for a key
 
 
@@ -145,6 +145,43 @@ def test_interactive_run_asks_for_provider_and_key(files, monkeypatch):
     assert read(files.env)["MLFLOW_GATEWAY_PROVIDER"] == "openai"
 
 
+def test_openrouter_is_offered_first_and_recommended(files, monkeypatch):
+    files.secrets.write_text("SCION_ADMIN_EMAIL=dev@example.com\nSCION_SERVER_AUTH_DISPLAYNAME=Dev\n")
+    seen = []
+    monkeypatch.setattr(ui, "choose", lambda prompt, choices: seen.append(choices) or next(iter(choices)))
+    monkeypatch.setattr(configuration.getpass, "getpass", lambda prompt="": "sk-or-test")
+    interactive = Context(adapter=None, cfg={}, dry_run=False, assume_yes=False, log=lambda _: None)
+    configuration.run(interactive)
+    keys = list(seen[0])
+    assert keys[0] == "openrouter" and "recommended" in seen[0]["openrouter"]
+    assert set(keys) == set(configuration.PROVIDERS)
+    assert not files.local.exists()  # keeping the default writes no override
+    assert read(files.env)["MLFLOW_ENDPOINT_MEDIUM"] == "anthropic/claude-sonnet-5.5"
+
+
+@pytest.mark.parametrize("provider,medium", [
+    ("anthropic", "claude-sonnet-5-5"),
+    ("github_copilot", "claude-sonnet-5.5"),
+])
+def test_other_provider_gets_its_own_model_names(files, monkeypatch, provider, medium):
+    files.secrets.write_text("SCION_ADMIN_EMAIL=dev@example.com\nSCION_SERVER_AUTH_DISPLAYNAME=Dev\n")
+    monkeypatch.setattr(ui, "choose", lambda prompt, choices: provider)
+    monkeypatch.setattr(configuration.getpass, "getpass", lambda prompt="": "sk-test")
+    interactive = Context(adapter=None, cfg={}, dry_run=False, assume_yes=False, log=lambda _: None)
+    configuration.run(interactive)
+    assert read(files.env)["MLFLOW_ENDPOINT_MEDIUM"] == medium
+
+
+def test_provider_switch_keeps_models_the_user_chose(files, monkeypatch):
+    files.secrets.write_text("SCION_ADMIN_EMAIL=dev@example.com\nSCION_SERVER_AUTH_DISPLAYNAME=Dev\n")
+    files.local.write_text("mlflow:\n  endpoints:\n    medium: my-model\n")
+    monkeypatch.setattr(ui, "choose", lambda prompt, choices: "anthropic")
+    monkeypatch.setattr(configuration.getpass, "getpass", lambda prompt="": "sk-test")
+    interactive = Context(adapter=None, cfg={}, dry_run=False, assume_yes=False, log=lambda _: None)
+    configuration.run(interactive)
+    assert read(files.env)["MLFLOW_ENDPOINT_MEDIUM"] == "my-model"
+
+
 def test_keyless_provider_asks_for_base_url_and_no_key(files, monkeypatch):
     files.secrets.write_text("SCION_ADMIN_EMAIL=dev@example.com\nSCION_SERVER_AUTH_DISPLAYNAME=Dev\n")
     monkeypatch.setattr(ui, "choose", lambda prompt, choices: "ollama")
@@ -178,7 +215,7 @@ def test_local_config_overrides_flow_into_env(files, monkeypatch):
     env = read(files.env)
     assert env["MLFLOW_PORT"] == "5099" and env["MY_OWN"] == "keep"
     assert env["MLFLOW_ENDPOINT_LARGE"] == "x:0.5,y:0.5"
-    assert env["MLFLOW_ENDPOINT_SMALL"] == "claude-haiku-5-5"  # from asf.yaml
+    assert env["MLFLOW_ENDPOINT_SMALL"] == "anthropic/claude-haiku-5.5"  # from asf.yaml
 
 
 def fe_gateway_url(cfg=None):

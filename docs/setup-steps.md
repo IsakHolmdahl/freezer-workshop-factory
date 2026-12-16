@@ -58,8 +58,9 @@ Windows details:
 4. Use the web UI from Windows at `http://localhost:8080` (WSL2 forwards localhost).
    Run `scion` commands in the WSL shell.
 
-Rootless Docker for Testcontainers and the desktop keyring are Linux/macOS desktop
-features; on WSL setup skips them unless you configured them yourself.
+The desktop keyring is a Linux/macOS desktop feature; on WSL setup skips it unless
+you configured it yourself. Rootless Docker for Testcontainers is experimental and
+never set up by `make setup` (see the `testcontainers.py` step below).
 
 ## Model provider
 
@@ -68,13 +69,20 @@ MLflow routes the gateway endpoints `small`, `medium` and `large` to one provide
 
 ```yaml
 mlflow:
-  provider: openai              # anthropic (default), openai, gemini, openrouter, openai_compatible, ollama, github_copilot, ...
+  provider: openai              # openrouter (default), anthropic, openai, gemini, openai_compatible, ollama, github_copilot, ...
   api_base: ""                  # only for openai_compatible, ollama or a proxy
   endpoints:
     small: gpt-5.5-mini
     medium: gpt-5.5
     large: gpt-5.5
 ```
+
+The default is [OpenRouter](https://openrouter.ai): one key
+([openrouter.ai/keys](https://openrouter.ai/keys)) reaches Claude, GPT, Gemini and
+other models, and the endpoints use OpenRouter model IDs (`anthropic/claude-sonnet-5.5`).
+Interactive setup offers OpenRouter first and lets you pick another provider; for
+`anthropic` and `github_copilot` it also writes that provider's model names to
+`asf.local.yaml`, for the others set `mlflow.endpoints` yourself.
 
 The key is `MODEL_PROVIDER_API_KEY` in `.env.secrets`. Interactive setup asks for
 the provider and the key once (hidden input) when the key is missing; `--yes`
@@ -330,7 +338,7 @@ In the order `make setup` runs them:
 | `endpoints.py` | Seeds the MLflow gateway (provider key, endpoint models), then probes each agent gateway model with one small call; asks before continuing if one fails | no | `endpoints.py --yes` |
 | `scion_cli.py` | Before the build, finds Scion on `PATH` and in `~/.local/bin`, `~/.config/scion/`, `/usr/local/bin` and the configured location. Asks where to install, saves `scion.install_path`, offers duplicate cleanup | no | `scion_cli.py --dry-run` |
 | `build.py` | `scion`: Scion CLI, Hub and web UI from the submodule; installs the ASF CLI shim at the selected location and the upstream binary alongside it as `scion-real`. `images`: the base image, `asf-opencode` and its tool variants | no | `build.py scion --install-path ~/.local/bin/scion`; `build.py images --dry-run` |
-| `testcontainers.py` | Experimental rootless Docker socket for Testcontainers tests in agents (Linux); unchecked by default in the setup menu | yes | `testcontainers.py --yes` |
+| `testcontainers.py` | Experimental rootless Docker socket for Testcontainers tests in agents (Linux); off by default and not offered by the setup menu or `--yes`: run `./setup.py --only testcontainers` | yes | `testcontainers.py --yes` |
 | `scion_settings_step.py` | Writes `~/.scion/settings.yaml` atomically, 0600: Hub endpoint, identity, default harness, shared dirs, telemetry, Testcontainers socket | yes | `scion_settings_step.py --dry-run` |
 | `scion_start.py` | Runs `scion server start` (Hub, hosted broker, web UI) and waits until the Hub answers. A running Hub is skipped | yes | `scion_start.py` |
 | `secrets.py` | Guides dedicated fine-grained PAT creation, validates GitHub identity and repository access, publishes directly to the Hub; saves only `github.repositories` locally | yes | `secrets.py --dry-run`, `secrets.py --replace` |

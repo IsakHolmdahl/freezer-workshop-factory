@@ -53,15 +53,18 @@ mlflow:
   # (anthropic, openai, gemini, openrouter, openai_compatible, ollama, github_copilot, ...).
   # Its API key is MODEL_PROVIDER_API_KEY in .env.secrets (setup asks for it).
   # github_copilot needs no key: make setup-copilot logs MLflow in to GitHub.
-  provider: anthropic
+  # Default: OpenRouter (one key, many vendors' models; https://openrouter.ai/keys).
+  provider: openrouter
   # Base URL for openai_compatible, ollama or a proxy, as seen from the MLflow
   # container (host services: http://host.docker.internal:<port>). Empty: provider default.
   api_base: ""
   # Provider model behind each endpoint; "model:weight,model:weight" splits traffic.
+  # Model IDs are the provider's own: OpenRouter uses "vendor/model" (openrouter.ai/models).
+  # Choosing another provider in make setup writes its defaults to asf.local.yaml.
   endpoints:
-    small: claude-haiku-5-5
-    medium: claude-sonnet-5-5
-    large: claude-opus-5-5
+    small: anthropic/claude-haiku-5.5
+    medium: anthropic/claude-sonnet-5.5
+    large: anthropic/claude-opus-5.5
   # Thinking level (low, medium, high) per endpoint, sent when the agent's request
   # sets none. Unset: the provider's default.
   reasoning_effort: {}
@@ -95,10 +98,11 @@ telemetry:
   enabled: true
   otlp_endpoint: localhost:4317
 
-# Rootless Docker daemon on the host for agent Testcontainers integration tests (Linux only).
-# Mounted into agents at /run/testcontainers/docker.sock so agents can run test
-# containers without root access to the host's main Docker daemon.
+# Experimental, off by default and not offered by make setup: a rootless Docker daemon
+# on the host for agent Testcontainers integration tests (Linux only), mounted into
+# agents at /run/testcontainers/docker.sock. Opt in with:
+#   .venv/bin/python scripts/testcontainers-docker.py enable
 testcontainers:
-  enabled: true
+  enabled: false
   # Empty: /run/user/<uid>/docker.sock (standard rootless Docker socket path).
   socket: ""

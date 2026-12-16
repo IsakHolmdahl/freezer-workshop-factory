@@ -58,7 +58,9 @@ STEPS: dict[str, Step] = {step.name: step for step in [
          options=(("target", "scion"),), needs_adapter=False),
     Step("build_images", "build", "build the agent images", task="images",
          options=(("target", "images"),), needs_adapter=False),
-    Step("testcontainers", "testcontainers", "rootless Docker for Testcontainers (experimental)", task="testcontainers"),
+    # Experimental, never in the menu or --yes: only `./setup.py --only testcontainers`.
+    Step("testcontainers", "testcontainers", "rootless Docker for Testcontainers (experimental)",
+         task="experimental"),
     Step("scion_settings", "scion_settings_step", "write Scion settings (~/.scion/settings.yaml)", task="start"),
     Step("scion_start", "scion_start", "start Scion (Hub, broker, web UI)", task="start"),
     Step("secrets", "secrets", "optional GitHub token stored directly in the Hub", task="publish"),
@@ -71,12 +73,11 @@ TASKS = {
     "services": "MLflow and Kata: start services, check the model endpoints",
     "scion-build": "Build Scion: CLI, Hub and web UI (slow)",
     "images": "Build the agent images (slow)",
-    "testcontainers": "Rootless Docker for Testcontainers integration tests (experimental)",
     "start": "Start Scion (settings, Hub, broker, web UI)",
     "publish": "Publish roles, skills and Hub settings (Scion must be running)",
 }
-# Not preselected: experimental rootless Docker.
-OPTIONAL_TASKS = {"testcontainers"}
+# Tasks shown but not preselected (none: experimental steps are not offered at all).
+OPTIONAL_TASKS: set[str] = set()
 # Always run first: quick, and only ask what is still missing.
 PREREQUISITE_STEPS = ["prerequisites", "configuration"]
 FINAL_STEP = "doctor"

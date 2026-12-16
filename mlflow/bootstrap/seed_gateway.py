@@ -1,12 +1,12 @@
 """Idempotently create or reconcile the AI Gateway endpoints behind one model provider.
 
-Provider: MLFLOW_GATEWAY_PROVIDER (any MLflow AI Gateway provider: anthropic, openai,
-gemini, openrouter, ollama, openai_compatible, github_copilot, ...), its key in MODEL_PROVIDER_API_KEY
+Provider: MLFLOW_GATEWAY_PROVIDER (any MLflow AI Gateway provider; default openrouter,
+also anthropic, openai, gemini, ollama, openai_compatible, github_copilot, ...), its key in MODEL_PROVIDER_API_KEY
 and, for self-hosted or OpenAI-compatible providers, MLFLOW_GATEWAY_API_BASE.
 
 Endpoints: the size tiers small, medium, large used by the agent templates (`model: small|medium|large`). Override a tier's models with
 MLFLOW_ENDPOINT_<NAME>="model[:weight],model[:weight]", e.g.
-MLFLOW_ENDPOINT_LARGE="claude-opus-5-5".
+MLFLOW_ENDPOINT_LARGE="anthropic/claude-opus-5.5".
 """
 
 import os
@@ -19,11 +19,11 @@ from urllib3.util.retry import Retry
 BASE = f"http://localhost:{os.environ.get('MLFLOW_PORT', '5001')}/api/3.0/mlflow/gateway"
 # Endpoint name -> {model: traffic weight}; weights per endpoint sum to 1.0.
 DEFAULT_ENDPOINTS = {
-    "small": {"claude-haiku-5-5": 1.0},
-    "medium": {"claude-sonnet-5-5": 1.0},
-    "large": {"claude-opus-5-5": 1.0},
+    "small": {"anthropic/claude-haiku-5.5": 1.0},
+    "medium": {"anthropic/claude-sonnet-5.5": 1.0},
+    "large": {"anthropic/claude-opus-5.5": 1.0},
 }
-PROVIDER = os.environ.get("MLFLOW_GATEWAY_PROVIDER") or "anthropic"
+PROVIDER = os.environ.get("MLFLOW_GATEWAY_PROVIDER") or "openrouter"
 API_KEY = os.environ.get("MODEL_PROVIDER_API_KEY", "")
 API_BASE = os.environ.get("MLFLOW_GATEWAY_API_BASE", "")
 SECRET_NAME = f"asf-{PROVIDER}"
